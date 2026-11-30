@@ -76,7 +76,7 @@ const D = 24 * 3600 * 1000;
     t.ok(/Respiratory signs/.test(await rk('dogs')), 'an old kennel_cough row counts under Respiratory in the Dogs tab');
     t.ok(!/Respiratory signs/.test(await rk('rabbits')), 'and not in the Rabbits tab');
     await g.page.evaluate(() => { window.__blobs = []; const orig = URL.createObjectURL; URL.createObjectURL = b => { window.__blobs.push(b); return orig.call(URL, b); }; });
-    await g.page.fill('#surveillance-month', new Date().toISOString().slice(0, 7));
+    await g.page.fill('#surveillance-month', new Date().toLocaleDateString('en-CA').slice(0, 7));   // local month: the UTC month is the previous one on the morning of the 1st
     await g.page.click('#surveillance-export');
     await g.page.waitForFunction(() => window.__blobs.length === 1);
     const csv = await g.page.evaluate(() => window.__blobs[0].text());
