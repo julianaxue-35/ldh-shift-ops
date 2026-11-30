@@ -391,6 +391,7 @@
       if (t.location_detail) problem = problem + (problem ? ' — ' : '') + 'Offsite: ' + t.location_detail;
       return {
         id: t.title, location: t.location || '', problem,
+        tier: LDHLogic.normTier(t.urgency),   // Sick & Injured keeps Emergency / Urgent cases at the top
         redFlags: (t.red_flags || []).map(k => LDHLogic.signLabel(k)),
         condition: LDHLogic.conditionsOf(t).map(k => LDHLogic.CONDITION_LABELS[k] || k).join(', ')
       };
