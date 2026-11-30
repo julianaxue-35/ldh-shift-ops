@@ -20,7 +20,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LDH Shift Ops — Admission AA</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="lib/ldh-logic.js?v=20261127a"></script>
+<script src="lib/ldh-logic.js?v=20261130a"></script>
 <script src="lib/ops-core.js?v=20261128a"></script>
 <style>
   :root {
@@ -242,6 +242,7 @@
       <p class="subtle">What lands on this page, how to clear it, and what happens to it afterwards.</p>
       <h3 class="faq-group">Your list</h3>
       <details><summary>What is on this page?</summary><div><p>Everything the vets and nurses have asked you to enter in ShelterMate. It is split into four columns: <b>Processing notes</b> and <b>Sick &amp; Injured notes</b> (finished notes from the vets&rsquo; shift tools), <b>Medication charts to print</b>, and <b>Tasks from nurses</b> (FIV, microchip, UV, microchip + UV and vaccination updates). A banner and a sound tell you when something new arrives. Tap the sound button once so your browser allows the sound.</p></div></details>
+      <details><summary>What is a LITTER card?</summary><div><p>Notes whose shelter numbers run in a row (for example 1178123, 1178124, 1178125), sent by the same vet on the same day for the same species, show as one card. Each animal still has its own note: enter each on its own file, then tick it. The card goes once all are ticked. <b>Download all notes</b> saves them together in one text file.</p></div></details>
       <details><summary>How do I clear an item?</summary><div><p>Enter it in ShelterMate, then press <b>Entered in ShelterMate &#10003;</b> (<b>Done &#10003;</b> on a medication chart). The card is deleted from the database straight away. A card with several animals (a litter, say) has a checklist: tick each animal as you enter it, and the card clears when every animal is ticked.</p></div></details>
       <details><summary>A note is long — how do I copy it into ShelterMate?</summary><div><p>On a note card press <b>View notes</b> to read it, <b>Copy</b> to copy the text, or <b>Download Word</b> if the vet attached the Word file. A medication chart card lists the medication lines, with <b>Download Excel chart</b> to print the chart.</p></div></details>
       <details><summary>What does PRIORITY mean? What goes red?</summary><div><p>A vet can mark a note <b>PRIORITY &mdash; do first</b> (for example an animal waiting for a foster). Those cards have a red border, sit at the top and are announced in a banner. Every card also has a 24-hour clock: anything left for <b>24 hours turns red</b> and is counted as overdue at the top of the page.</p></div></details>
@@ -319,6 +320,29 @@
         ${it.animal_ids.length > 1 ? '' : `<button type="button" class="aa-done" data-id="${esc(it.id)}">${it.kind === 'med_chart' ? 'Done ✓' : 'Entered in ShelterMate ✓'}</button>`}
       </div>
       ${it.animal_ids.length > 1 ? checklistHtml(it) : ''}</div>`;
+  }
+  // A litter: one card, one row per animal, each with its own note and tick. Ticked animals stay on it (ticked) until all are done.
+  function litterHtml(group, now) {
+    const waiting = group.filter(i => !i.completed_at), ids = group.map(i => i.animal_ids[0]);
+    const hm = iso => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const oldest = waiting.slice().sort((a, b) => new Date(a.sent_at) - new Date(b.sent_at))[0];
+    const c = LDHLogic.aaCountdown(oldest, now), pri = waiting.some(LDHLogic.aaIsPriority);
+    const rooms = Array.from(new Set(group.map(i => (i.payload || {}).location).filter(Boolean)));
+    return `<div class="attn-item aa-card aa-litter${pri ? ' aa-priority' : ''}" style="flex-wrap:wrap; align-items:flex-start;">
+      <div>
+        <div class="aname">LITTER of ${group.length}: ${esc(ids[0])} \u2013 ${esc(ids[ids.length - 1])} ${pri ? '<span class="aa-pri-tag">PRIORITY \u2014 do first</span> ' : ''}<span class="tag-med">${esc(LDHLogic.AA_KINDS[oldest.kind])}</span></div>
+        <div class="ameta">${rooms.length ? esc(rooms.join(', ')) + ' \u00b7 ' : ''}sent ${esc(hm(oldest.sent_at))} by ${whoSent(oldest)}</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;"><span class="lvl lvl-${esc(c.level)}">${esc(c.label)}</span></div>
+      <div style="flex:1 0 100%; margin-top:8px;">
+        <div class="ameta">Tick each animal once it is entered in ShelterMate (${group.length - waiting.length} of ${group.length} done)</div>
+        ${group.map(it => `<div class="aa-litter-row" style="border-top:1px solid var(--border); padding:8px 0;">
+          <label style="display:flex; gap:8px; align-items:center;"><input type="checkbox" class="aa-litter-tick" data-id="${esc(it.id)}" ${it.completed_at ? 'checked disabled' : ''} style="width:18px; height:18px; margin:0;"> <b>${esc(it.animal_ids[0])}</b>
+            <span class="ameta">${it.completed_at ? 'entered (Put back is in the Completed list below)' : (it.updated_at ? '<b class="aa-updated">updated ' + esc(hm(it.updated_at)) + '</b>' : '')}</span></label>
+          ${it.completed_at ? '' : extraHtml(it) + (PAIRED.byNote[it.id] || []).map(ch => chartUnderHtml(ch, it)).join('')}
+        </div>`).join('')}
+        <button type="button" class="secondary aa-litter-all" data-ids="${esc(group.map(i => i.id).join(' '))}">Download all notes</button>
+      </div></div>`;
   }
   // Several animals on one card: the AA says yes or no for EACH animal; the card completes when every one is ticked.
   function checklistHtml(it) {
@@ -408,6 +432,10 @@
     const sorted = LDHLogic.aaSortItems(ITEMS, now);
     PAIRED = LDHLogic.aaPairCharts(sorted);
     const orphanIds = new Set(PAIRED.orphans.map(c => c.id));
+    // litters with at least one animal still waiting; an item is either on its own card or inside one litter
+    const litterOf = {};
+    LDHLogic.aaLitters(ITEMS.concat(DONE)).filter(g => g.some(i => !i.completed_at)).forEach(g => g.forEach(i => { litterOf[i.id] = g; }));
+    const columnHtml = mine => { const shown = new Set(); return mine.map(i => { const g = litterOf[i.id]; if (!g) return cardHtml(i, now); if (shown.has(g)) return ''; shown.add(g); return litterHtml(g, now); }).join(''); };
     // Left half: vet notes. Right half, side by side: medication charts (to print) and nurse tasks.
     const COLS = [
       { key: 'processing', title: 'Processing notes', has: i => i.kind === 'processing_note', empty: 'No Processing notes waiting.' },
@@ -420,7 +448,7 @@
       + '<div class="aa-cols">' + COLS.map(c => {
           const mine = sorted.filter(c.has);
           const late = mine.filter(i => LDHLogic.aaCountdown(i, now).overdue).length;
-          return `<div class="aa-col" data-col="${c.key}"><h3>${c.title} <span class="box-count">${mine.length}</span>${late ? `<span class="box-overdue">${late} overdue</span>` : ''}</h3>${mine.map(i => cardHtml(i, now)).join('') || `<p class="col-empty">${c.empty}</p>`}</div>`;
+          return `<div class="aa-col" data-col="${c.key}"><h3>${c.title} <span class="box-count">${mine.length}</span>${late ? `<span class="box-overdue">${late} overdue</span>` : ''}</h3>${columnHtml(mine) || `<p class="col-empty">${c.empty}</p>`}</div>`;
         }).join('') + '</div>';
     document.getElementById('aa-completed').innerHTML = completedHtml();
     renderAaStats();
@@ -452,6 +480,8 @@
     if (mm) { const id = mm.dataset.id; if (openMismatch.has(id)) openMismatch.delete(id); else openMismatch.add(id); render(); return; }
     const xl = e.target.closest('.aa-xlsx');
     if (xl) { const it = ITEMS.find(x => x.id === xl.dataset.id); if (it) downloadXlsx(it); return; }
+    const all = e.target.closest('.aa-litter-all');
+    if (all) { downloadLitter(all.dataset.ids.split(' ').map(id => ITEMS.concat(DONE).find(x => x.id === id)).filter(Boolean)); return; }
     const btn = e.target.closest('.aa-done'); if (!btn) return;
     const it = ITEMS.find(x => x.id === btn.dataset.id);
     if (!it) return;
@@ -484,7 +514,24 @@
     await loadAll();
     return true;
   }
+  function downloadLitter(items) {
+    const text = items.map(i => '===== ' + i.animal_ids[0] + ' =====\n' + ((i.payload || {}).text || '')).join('\n\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = 'litter-' + items[0].animal_ids[0] + '-' + items[items.length - 1].animal_ids[0] + '.txt';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
   document.getElementById('aa-list').addEventListener('change', async (e) => {
+    const tick = e.target.closest('.aa-litter-tick');
+    if (tick) {
+      const one = ITEMS.find(x => x.id === tick.dataset.id);
+      if (!one || !confirm('Have you entered ' + one.animal_ids[0] + ' in ShelterMate?')) { tick.checked = false; return; }
+      tick.disabled = true;
+      if (await saveDone(one, one.animal_ids.slice())) doneThisSession++;
+      else { tick.checked = false; tick.disabled = false; }
+      render();
+      return;
+    }
     const cb = e.target.closest('.aa-animal'); if (!cb) return;
     const it = ITEMS.find(x => x.id === cb.dataset.id); if (!it) return;
     const set = new Set(it.done_ids || []);
