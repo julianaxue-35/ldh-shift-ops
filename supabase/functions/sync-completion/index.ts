@@ -206,6 +206,18 @@ function flagsClosedByRegister(rows, animalId, atMs) {
   return (rows || []).filter((r) => r && !r.done && !r.vet_done_at && r.type !== 'check_recheck' && flagId(r.title) === want &&
     (r.claimed_at || !r.followup) && new Date(r.created_at).getTime() <= atMs);
 }
+// 2026-11-30: a case only waits on the nurses when a vet SENDS it to them. Register therefore completes a medication case too
+// (med_done_* stops the database holding it as "waiting on medication"), recorded under the vet who registered.
+function registerCloseUpdates(rows, by, now) {
+  const init = String(by == null ? '' : by).toUpperCase().replace(/<[^>]*>/g, '').replace(/[^A-Z]/g, '').slice(0, 4);
+  const base = { done: true, completed_by_role: 'vet_nurse', completed_at: now, vet_done_at: now };
+  const plain = (rows || []).filter((r) => !r.needs_medication).map((r) => r.id);
+  const out = plain.length ? [{ ids: plain, patch: base }] : [];
+  for (const r of (rows || []).filter((x) => x.needs_medication)) {
+    out.push({ ids: [r.id], patch: Object.assign({}, base, { med_done_at: now, med_done_by: init || r.claimed_by || null }) });
+  }
+  return out;
+}
 // flag-validate-end
 // conditions-of-start
 // The sign groups of a flagged row as stored: `conditions` if a non-empty array, else the old single `condition`, else none. Raw keys; the tools fold legacy keys into groups.
@@ -277,20 +289,18 @@ async function closeFlagsForNote(supabase, animalId, sentBy) {
   } catch (e) { console.warn('close flags', e); }
 }
 // Not best effort: an error is returned so the phone keeps the registration and tries again.
-// A medication case keeps med_done_at empty, so the database holds it as "waiting on medication" (as Done on the board does).
-async function closeRequestsForRegister(supabase, animalId, atMs) {
+async function closeRequestsForRegister(supabase, animalId, atMs, by) {
   const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
   const { data, error } = await supabase.from('tasks')
-    .select('id,title,type,done,vet_done_at,claimed_at,followup,created_at')
+    .select('id,title,type,done,vet_done_at,claimed_at,claimed_by,needs_medication,followup,created_at')
     .eq('done', false).neq('type', 'check_recheck').is('vet_done_at', null).gte('created_at', since).limit(1000);
   if (error) return error;
-  const ids = flagsClosedByRegister(data ?? [], animalId, atMs).map((r) => r.id);
-  if (!ids.length) return null;
-  const now = new Date().toISOString();
-  const upd = await supabase.from('tasks')
-    .update({ done: true, completed_by_role: 'vet_nurse', completed_at: now, vet_done_at: now })
-    .in('id', ids).eq('done', false);
-  return upd.error;
+  const hits = flagsClosedByRegister(data ?? [], animalId, atMs);
+  for (const u of registerCloseUpdates(hits, by, new Date().toISOString())) {
+    const upd = await supabase.from('tasks').update(u.patch).in('id', u.ids).eq('done', false);
+    if (upd.error) return upd.error;
+  }
+  return null;
 }
 // Completed Admission AA cards are kept 7 days (so a note the AA missed can be put back), then removed. Best effort.
 // status-match-start
@@ -716,7 +726,7 @@ Deno.serve(async (req) => {
   // The upsert above only ever touches the 'list' row. Pressing Register also closes the staff request: the phone says how long
   // ago it was pressed (not a clock time, so a phone with a wrong clock cannot close newer requests).
   if (shift === 'sick_injured' && typeof body.registered_ago_ms === 'number' && body.registered_ago_ms >= 0) {
-    const closeErr = await closeRequestsForRegister(supabase, title, Date.now() - body.registered_ago_ms);
+    const closeErr = await closeRequestsForRegister(supabase, title, Date.now() - body.registered_ago_ms, body.by);
     if (closeErr) return new Response(JSON.stringify({ error: closeErr.message }), { status: 500, headers: CORS_HEADERS });
   }
 
