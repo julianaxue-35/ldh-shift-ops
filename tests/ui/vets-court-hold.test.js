@@ -55,6 +55,14 @@ const CH = require('../../lib/court-hold.js');
     await p.locator('#ch-list .ch-row', { hasText: 'FICT2' }).locator('[data-ch-mv]').click(); await p.waitForTimeout(400);
     t.ok(dialogs.some(m => /Monday to Friday/.test(m)) && (await db()).find(r => r.tag === 'FICT2').next_due === today, 'a weekend date is refused');
 
+    // add a new dog: asks about the initial full PE under sedation
+    let ans = ['newtag1', '12/11/2026', '14/12/2026'], asked = [];
+    p.removeAllListeners('dialog');
+    p.on('dialog', async d => { asked.push(d.message()); if (d.type() === 'prompt') await d.accept(ans.shift()); else await d.accept(); });
+    await p.click('#ch-add'); await p.waitForTimeout(600);
+    const nd = (await db()).find(r => r.tag === 'NEWTAG1');
+    t.ok(nd && nd.came_in === '2026-11-12' && nd.next_due === '2026-12-14' && nd.force_pe === true && nd.next_pe === '2027-11-12' && asked.some(m => /INITIAL full PE/.test(m)), 'Add a dog: tag, date in and next check, and OK on the initial PE question: ' + JSON.stringify(nd));
+    t.ok(await p.locator('#ch-cal-wrap').evaluate(e => e.open) && (await p.textContent('#ch-count')).length > 0, 'the new dog is on the calendar');
     // put back, remove
     await p.locator('#ch-list .ch-row', { hasText: 'FICT2' }).locator('[data-ch-un]').click(); await p.waitForTimeout(400);
     t.ok((await db()).find(r => r.tag === 'FICT2').claimed_by === null, 'Put back releases the dog');

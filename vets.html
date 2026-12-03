@@ -661,7 +661,8 @@
       if (!/^[A-Z0-9-]{3,20}$/.test(tag)) { alert('Type just the shelter tag, like CZU587.'); return; }
       const came = chAskDate('Date it came in (like 06/11/2026):', ''); if (!came) return;
       const due = chAskDate('When is its next check due? (Monday to Friday)', CH.monthlyAfter(chToday()).split('-').reverse().join('/')); if (!due) return;
-      const { error } = await sb.from('court_hold_dogs').insert({ tag, came_in: came, next_due: CH.weekdayOnOrAfter(due), next_pe: CH.yearlyAfter(came) });
+      const initialPe = confirm('Does ' + tag + ' need its INITIAL full PE under sedation?\n\nOK = yes (it is due on the date you gave). Cancel = no, it starts with the monthly visual checks.');
+      const { error } = await sb.from('court_hold_dogs').insert({ tag, came_in: came, next_due: CH.weekdayOnOrAfter(due), next_pe: CH.yearlyAfter(came), force_pe: initialPe });
       if (error) { alert(error.code === '23505' ? tag + ' is already on the calendar.' : 'Could not add: ' + error.message); return; }
       await loadCourt(); return;
     }

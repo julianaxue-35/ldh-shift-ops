@@ -32,6 +32,7 @@ const STUB = `
     noga_requests: () => ({ task: 'other', done: false, created_at: now() }),
     surgery_log: () => ({}),
     resources: () => ({}),
+    court_hold_dogs: () => ({ force_pe: false, active: true, next_pe: null, last_done: null, claimed_by: null, claimed_at: null, created_at: now() }),
     nurse_vacc_log: () => ({ given_on: new Date().toLocaleDateString('en-CA') }),
     nurse_on_duty: () => ({}),
     vacc_list: () => ({}),
