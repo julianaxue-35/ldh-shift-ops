@@ -270,8 +270,10 @@
 <script>
   // A script error used to leave buttons dead with no sign why; show it on the page so it can be reported.
   function showScriptError(msg) { const el = document.getElementById('bh-error'); if (el) { el.textContent = 'Something went wrong on this page: ' + msg + ' (tell Juliana / take a screenshot)'; el.style.display = 'block'; } }
-  window.addEventListener('error', e => showScriptError(e.message));
-  window.addEventListener('unhandledrejection', e => showScriptError((e.reason && e.reason.message) || String(e.reason)));
+  // 2026-12-03: also say which file and line, so a screenshot is enough to find the fault
+  const whereOf = e => { const f = e && e.filename ? String(e.filename).split('/').pop().split('?')[0] : ''; return f ? ' [' + f + ' line ' + e.lineno + ']' : ''; };
+  window.addEventListener('error', e => showScriptError(e.message + whereOf(e)));
+  window.addEventListener('unhandledrejection', e => { const st = e.reason && e.reason.stack ? String(e.reason.stack).split('\n').filter(l => /\.(html|js)/.test(l))[0] : ''; showScriptError(((e.reason && e.reason.message) || String(e.reason)) + (st ? ' [' + st.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '').replace(/\?[^:]*/, '') + ']' : '')); });
   let sb = null, ROWS = [];
   const esc = OpsCore.esc, INIT_KEY = 'ldh_behaviour_initials_v1';
   const $ = id => document.getElementById(id);
