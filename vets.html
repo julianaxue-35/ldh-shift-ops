@@ -68,6 +68,8 @@
   #court-hold .ch-tag.mine { background: rgba(34,154,99,0.16); color: #17724a; }
   #court-hold .ch-tag.pe { background: rgba(140,98,255,0.16); color: #5b3bb5; }
   #court-hold .ch-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  #court-hold .ch-book { background: rgba(140,98,255,0.10); border: 1px solid rgba(140,98,255,0.35); border-radius: 10px; padding: 6px 10px; margin: 4px 0 6px; }
+  #court-hold .ch-book b.t { color: #5b3bb5; font-size: 0.78rem; }
   #court-hold .ch-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 2px 0; }
   #court-hold details.ch-cal { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 6px; }
   #court-hold details.ch-cal > summary { cursor: pointer; font-weight: 700; font-size: 0.8rem; }
@@ -124,7 +126,8 @@
   /* Top KPI row — completion donut and the 3 shift progress cards, same
      component as the shelter-staff page (2026-09-26: she wants shift
      progress visible here too, above the case queue). */
-  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  @media (max-width: 1250px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } }
   .completion-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 20px 16px; }
   .completion-donut {
     width: 110px; height: 110px; position: relative;
@@ -282,11 +285,20 @@
           tasks completed today, across all shifts.
         </div>
       </section>
+      <section class="card completion-card" id="request-card">
+        <div class="completion-donut" id="request-donut"></div>
+        <div class="completion-side">
+          <b id="request-fraction">&ndash;</b>
+          shelter check requests completed today.
+          <span id="request-older" style="display:block; margin-top:2px;"></span>
+        </div>
+      </section>
       <div id="shift-progress-row" style="display:contents;"></div>
     </div>
 
     <section class="card" id="court-hold" style="display:none;">
       <h2><span>Court hold checks <span class="ch-tag" id="ch-count"></span></span><span class="ch-meta">Mon to Fri. Monthly visual check; a full PE under sedation once a year (it replaces that month's visual check).</span></h2>
+      <div id="ch-book"></div>
       <div class="ch-bar" id="ch-bar"></div>
       <div id="ch-list"></div>
       <details class="ch-cal" id="ch-cal-wrap">
@@ -393,7 +405,7 @@
       <details><summary>How do I see or change a request I sent?</summary><div><p>Press <b>My requests</b> at the top of the page. It lists what was sent under <b>your initials</b> (the ones on the button) in the last 7 days, marked <b>Waiting</b>, <b>Picked up</b> or <b>Done</b>. Press <b>Edit</b> to change one that is still waiting. There are no replies. If something is missing, check the initials: anything sent without them, or under different ones, is not listed.</p></div></details>
       <details><summary>A flag has a Photo button</summary><div><p>Staff can attach one phone photo when they flag an animal. Press <b>Photo</b> on the case to see it full screen; tap to close. When you mark the case <b>DONE</b> the photo is deleted for good (the case itself is kept for the 3-month review), so put anything you need to keep in your note.</p></div></details>
       <details><summary>I sent a request with the wrong location. Can I fix it?</summary><div><p>Yes. Press <b>Edit</b> (or <b>Edit location</b>) on the request. Change the space and pen, and for a nurse request the number of animals, the timing or the note; for a treatment the treatment name. Press <b>Save changes</b>. Anyone on the dashboard can do this, and the other pages update by themselves. A treatment's times a day and days cannot be changed this way: stop the course and send a new one.</p></div></details>
-      <details><summary>How do the court hold checks work?</summary><div><p>The <b>Court hold checks</b> card (under the rings) lists the dogs due today and any overdue. Each dog has a monthly <b>28-day visual check</b>; once a year, counted from the day it came in, the check is a <b>full PE under sedation</b> instead. Registering the check in Processing schedules the next one: the same date next month <b>from the day it was actually done</b>, Monday to Friday (a weekend date moves to the Monday after). <b>Pick up</b> claims a dog ahead of time, <b>Move date</b> picks another weekday, <b>Remove</b> takes a dog off when it leaves court hold. Tick dogs and press <b>Open in Processing</b> to add them to your Processing list as 28-day checks (they count under Processing). The calendar underneath is closed until you open it.</p></div></details>
+      <details><summary>How do the court hold checks work?</summary><div><p>The <b>Court hold checks</b> card (under the rings) lists the dogs due today and any overdue. Each dog has a monthly <b>28-day visual check</b>; once a year, counted from the day it came in, the check is a <b>full PE under sedation</b> instead. Registering the check in Processing schedules the next one: the same date next month <b>from the day it was actually done</b>, Monday to Friday (a weekend date moves to the Monday after). <b>Pick up</b> claims a dog ahead of time, <b>Move date</b> picks another weekday, <b>Remove</b> takes a dog off when it leaves court hold. Two weeks before a dog's yearly full PE a purple <b>Book a full PE under sedation</b> box appears: press <b>Book</b> and choose the date, and the check is set to that day as a full PE. Tick dogs and press <b>Open in Processing</b> to add them to your Processing list as 28-day checks (they count under Processing). The calendar underneath is closed until you open it.</p></div></details>
       <details><summary>How do I pick up a case?</summary><div><p>In <b>Cases</b>, press <b>Pick up →</b> on a card. To take several, tick their boxes and press <b>Pick up N selected, sorted by location</b>. Type your initials once in the box at the top left at the start of the day; picking up uses them (no prompt) and they show on the card (&ldquo;Picked up 10:32 by AB&rdquo;), and opens the shift tool for that animal. Once a case is picked up it leaves the pick-up list for the other vets. If another vet got there first you'll be told it was skipped.</p></div></details>
       <details><summary>I picked a case up but got called away — how do I put it back?</summary><div><p>Press <b>Put back</b> on the card. Only the vet who picked it up can put it back. The case returns to its tier column for any vet to pick up. No reason is needed. Its time target keeps running from when it was first flagged, and the card shows "Put back" with the time. A case showing "waiting on medication" also has <b>Put back</b>, which any vet can press: it comes off the nurses&rsquo; list and returns to the queue.</p></div></details>
       <details><summary>How do I finish a case?</summary><div><p>Press <b>DONE</b> once you have seen the animal. For a medication case the DONE panel asks for the medication details, and the case then waits for the nurses to make the label. Pressing <b>Register</b> in Sick &amp; Injured completes the case, medication or not: it only goes to the nurses when you send it to them.</p></div></details>
@@ -607,6 +619,14 @@
     const today = chToday(), now = COURT.filter(d => d.next_due <= today), me = storedVetInit();
     if (!courtSel) courtSel = today;
     document.getElementById('ch-count').textContent = now.length ? now.length + ' due or overdue' : 'none due';
+    // the yearly full PE under sedation: prompt the vet to book it two weeks ahead (booking sets the check to that date as a full PE)
+    const horizon = LDHLogic.addDaysISO(today, 14), toBook = COURT.filter(d => !d.force_pe && d.next_pe && d.next_pe <= horizon);
+    document.getElementById('ch-book').innerHTML = toBook.length
+      ? '<div class="ch-book"><b class="t">Book a full PE under sedation</b>' + toBook.map(d => {
+          const days = Math.round((CH.parse(d.next_pe) - CH.parse(today)) / 86400000);
+          return `<div class="ch-row" style="border-top:0;"><span></span><div><span class="ch-id">${esc(d.tag)}</span><span class="ch-tag pe">${days < 0 ? 'full PE was due ' + esc(chFmt(d.next_pe)) : days === 0 ? 'full PE due today' : 'full PE due ' + esc(chFmt(d.next_pe)) + ' (in ' + days + ' day' + (days > 1 ? 's' : '') + ')'}</span></div>
+            <div class="ch-btns"><button type="button" class="ch-go" data-ch-book="${esc(d.tag)}">Book</button></div></div>`;
+        }).join('') + '</div>' : '';
     const pickable = now.filter(d => !d.claimed_by || d.claimed_by === me);
     document.getElementById('ch-bar').innerHTML = now.length
       ? `<button type="button" id="ch-open" ${courtChosen.size ? '' : 'disabled'} style="background:var(--ink);color:#fff;border-color:var(--ink);">Open ${courtChosen.size || ''} in Processing</button><button type="button" class="secondary" id="ch-all">${pickable.length && pickable.every(d => courtChosen.has(d.tag)) ? 'Unselect all' : 'Select all'}</button><span class="ch-meta">Adds the ticked dogs to your Processing list as 28-day checks (the location is filled in there) and marks them picked up by you.</span>` : '';
@@ -646,6 +666,13 @@
   };
   async function courtClick(e) {
     const g = a => e.target.dataset && e.target.dataset[a];
+    if (g('chBook')) {
+      const d = COURT.find(x => x.tag === g('chBook')); if (!d) return;
+      const iso = chAskDate('Book ' + d.tag + '\u2019s full PE under sedation for which date? (Monday to Friday, like 14/12/2026)', ''); if (!iso) return;
+      const dow = CH.parse(iso).getUTCDay(); if (dow === 0 || dow === 6) { alert('Checks are Monday to Friday. Pick a weekday.'); return; }
+      courtSel = iso; courtView = new Date(CH.parse(iso).getUTCFullYear(), CH.parse(iso).getUTCMonth(), 1);
+      await courtUpdate([d.tag], { next_due: iso, force_pe: true }); return;
+    }
     if (g('chPu')) { const who = askVetInitials(); if (!who) return; const r = await courtUpdate([g('chPu')], { claimed_by: who, claimed_at: new Date().toISOString() }, q => q.is('claimed_by', null)); if (r && !r.length) alert(g('chPu') + ' was just picked up by someone else.'); return; }
     if (g('chUn')) { const d = COURT.find(x => x.tag === g('chUn')), who = askVetInitials(); if (!who || !d) return; if (d.claimed_by && d.claimed_by !== who) { alert(d.tag + ' was picked up by ' + d.claimed_by + '. Only ' + d.claimed_by + ' can put it back.'); return; } courtChosen.delete(d.tag); await courtUpdate([d.tag], { claimed_by: null, claimed_at: null }); return; }
     if (g('chMv')) { const d = COURT.find(x => x.tag === g('chMv')); if (!d) return; const iso = chAskDate('Move ' + d.tag + ' to which date? (Monday to Friday, like 28/12/2026)', d.next_due.split('-').reverse().join('/')); if (!iso) return; const dow = CH.parse(iso).getUTCDay(); if (dow === 0 || dow === 6) { alert('Checks are Monday to Friday. Pick a weekday.'); return; } courtSel = iso; courtView = new Date(CH.parse(iso).getUTCFullYear(), CH.parse(iso).getUTCMonth(), 1); await courtUpdate([d.tag], { next_due: iso }); return; }
@@ -766,6 +793,17 @@
       <span class="val">${pct}%</span><span class="lbl">TODAY</span>
     `;
     document.getElementById('completion-fraction').textContent = `${done} of ${total}`;
+    // shelter check requests (the same ring as on the staff page)
+    const rq = LDHLogic.requestRing(TASKS, Date.now()), rpct = rq.total ? Math.round((rq.done / rq.total) * 100) : 0;
+    document.getElementById('request-donut').innerHTML = `
+      <svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="${r}" fill="var(--neutral-100)" stroke="var(--donut-track)" stroke-width="${stroke}"/>
+        <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--violet, #7c5cbf)" stroke-width="${stroke}"
+          stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - rpct / 100)).toFixed(1)}"/>
+      </svg>
+      <span class="val">${rpct}%</span><span class="lbl">REQUESTS</span>`;
+    document.getElementById('request-fraction').textContent = `${rq.done} of ${rq.total}`;
+    document.getElementById('request-older').textContent = rq.older ? `+ ${rq.older} older still open` : '';
   }
   function renderShiftProgress() {
     const container = document.getElementById('shift-progress-row');
