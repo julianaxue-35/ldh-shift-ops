@@ -21,6 +21,7 @@
 <title>LDH Shift Ops — Vets</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="lib/ldh-logic.js?v=20261202a"></script>
+<script src="lib/court-hold.js?v=20261203a"></script>
 <script src="lib/animal-history-view.js?v=20261101b"></script>
 <script src="lib/ops-core.js?v=20261128a"></script>
 <script src="lib/send-card.js?v=20261111a"></script>
@@ -52,6 +53,37 @@
     --donut-teal: #4FC1D6;
     --donut-track: #E5E7EB;
   }
+
+  /* court hold checks card: smaller type than the rest of the page */
+  #court-hold { padding: 12px 14px; font-size: 0.8rem; }
+  #court-hold h2 { font-size: 0.85rem; margin: 0 0 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  #court-hold .ch-meta { font-size: 0.7rem; color: var(--muted); font-weight: 400; }
+  #court-hold button { padding: 3px 9px; font-size: 0.72rem; border-radius: 8px; }
+  #court-hold .ch-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--border); }
+  #court-hold .ch-row:first-of-type { border-top: 0; }
+  #court-hold .ch-row input[type=checkbox] { width: 15px; height: 15px; margin: 0; }
+  #court-hold .ch-id { font-weight: 800; font-size: 0.82rem; }
+  #court-hold .ch-tag { font-size: 0.58rem; font-weight: 800; border-radius: 6px; padding: 1px 5px; margin-left: 6px; text-transform: uppercase; letter-spacing: 0.04em; background: rgba(74,108,247,0.14); color: #2d3fae; }
+  #court-hold .ch-tag.late { background: rgba(208,59,59,0.14); color: var(--critical); }
+  #court-hold .ch-tag.mine { background: rgba(34,154,99,0.16); color: #17724a; }
+  #court-hold .ch-tag.pe { background: rgba(140,98,255,0.16); color: #5b3bb5; }
+  #court-hold .ch-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  #court-hold .ch-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 2px 0; }
+  #court-hold details.ch-cal { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 6px; }
+  #court-hold details.ch-cal > summary { cursor: pointer; font-weight: 700; font-size: 0.8rem; }
+  #court-hold .ch-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; margin-top: 8px; align-items: start; }
+  #court-hold .ch-cal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  #court-hold .ch-dow { font-size: 0.62rem; font-weight: 700; color: var(--muted); text-transform: uppercase; text-align: center; letter-spacing: 0.06em; }
+  #court-hold .ch-day { min-height: 56px; border: 1px solid var(--border); border-radius: 9px; padding: 3px 5px; background: #fff; cursor: pointer; overflow: hidden; }
+  #court-hold .ch-day.out { background: #f7f8fb; color: #b0b5c8; } #court-hold .ch-day.today { border: 2px solid var(--blue); } #court-hold .ch-day.sel { background: #eef1ff; }
+  #court-hold .ch-day .n { font-size: 0.68rem; font-weight: 700; color: var(--muted); display: flex; justify-content: space-between; }
+  #court-hold .ch-chip { display: block; font-size: 0.62rem; font-weight: 700; border-radius: 6px; padding: 1px 5px; margin-top: 2px; background: rgba(74,108,247,0.14); color: #2d3fae; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #court-hold .ch-chip.late { background: rgba(208,59,59,0.14); color: var(--critical); } #court-hold .ch-chip.mine { background: rgba(34,154,99,0.16); color: #17724a; }
+  #court-hold .ch-chip.pe { background: rgba(140,98,255,0.18); color: #5b3bb5; } #court-hold .ch-chip.more { background: #eceef5; color: var(--muted); }
+  #court-hold .ch-nav { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; } #court-hold .ch-nav b { min-width: 100px; text-align: center; font-size: 0.8rem; }
+  #court-hold table { width: 100%; border-collapse: collapse; font-size: 0.72rem; } #court-hold td, #court-hold th { text-align: left; padding: 4px 3px; border-top: 1px solid var(--border); }
+  #court-hold th { color: var(--muted); font-size: 0.64rem; text-transform: uppercase; } #court-hold .ch-empty { color: var(--muted); padding: 6px 0; }
+  @media (max-width: 820px) { #court-hold .ch-grid { grid-template-columns: 1fr; } #court-hold .ch-row { grid-template-columns: auto 1fr; } #court-hold .ch-btns { grid-column: 1 / -1; justify-content: flex-start; } }
   * { box-sizing: border-box; }
   html { font-size: 15px; }
   body {
@@ -253,6 +285,28 @@
       <div id="shift-progress-row" style="display:contents;"></div>
     </div>
 
+    <section class="card" id="court-hold" style="display:none;">
+      <h2><span>Court hold checks <span class="ch-tag" id="ch-count"></span></span><span class="ch-meta">Mon to Fri. Monthly visual check; a full PE under sedation once a year (it replaces that month's visual check).</span></h2>
+      <div class="ch-bar" id="ch-bar"></div>
+      <div id="ch-list"></div>
+      <details class="ch-cal" id="ch-cal-wrap">
+        <summary>Calendar and recently done</summary>
+        <div class="ch-grid">
+          <div>
+            <div class="ch-nav"><button type="button" class="secondary" id="ch-prev">&larr;</button><b id="ch-month"></b><button type="button" class="secondary" id="ch-next">&rarr;</button><button type="button" class="secondary" id="ch-today">Today</button><button type="button" class="secondary" id="ch-add" style="margin-left:auto;">+ Add a dog</button></div>
+            <div class="ch-cal-grid" id="ch-cal"></div>
+            <div class="ch-meta" style="margin-top:6px;">A weekend date moves to the Monday after. Purple = full PE under sedation.</div>
+          </div>
+          <div>
+            <div class="ch-meta" style="font-weight:700;" id="ch-seltitle"></div>
+            <div id="ch-daylist"></div>
+            <div class="ch-meta" style="font-weight:700; margin-top:10px;">Recently done: next check</div>
+            <table id="ch-done"></table>
+          </div>
+        </div>
+      </details>
+    </section>
+
     <section class="card" id="animal-history" style="display:none;">
       <h2>Animal history — last 3 months</h2>
       <div id="animal-history-out"></div>
@@ -339,6 +393,7 @@
       <details><summary>How do I see or change a request I sent?</summary><div><p>Press <b>My requests</b> at the top of the page. It lists what was sent under <b>your initials</b> (the ones on the button) in the last 7 days, marked <b>Waiting</b>, <b>Picked up</b> or <b>Done</b>. Press <b>Edit</b> to change one that is still waiting. There are no replies. If something is missing, check the initials: anything sent without them, or under different ones, is not listed.</p></div></details>
       <details><summary>A flag has a Photo button</summary><div><p>Staff can attach one phone photo when they flag an animal. Press <b>Photo</b> on the case to see it full screen; tap to close. When you mark the case <b>DONE</b> the photo is deleted for good (the case itself is kept for the 3-month review), so put anything you need to keep in your note.</p></div></details>
       <details><summary>I sent a request with the wrong location. Can I fix it?</summary><div><p>Yes. Press <b>Edit</b> (or <b>Edit location</b>) on the request. Change the space and pen, and for a nurse request the number of animals, the timing or the note; for a treatment the treatment name. Press <b>Save changes</b>. Anyone on the dashboard can do this, and the other pages update by themselves. A treatment's times a day and days cannot be changed this way: stop the course and send a new one.</p></div></details>
+      <details><summary>How do the court hold checks work?</summary><div><p>The <b>Court hold checks</b> card (under the rings) lists the dogs due today and any overdue. Each dog has a monthly <b>28-day visual check</b>; once a year, counted from the day it came in, the check is a <b>full PE under sedation</b> instead. Registering the check in Processing schedules the next one: the same date next month <b>from the day it was actually done</b>, Monday to Friday (a weekend date moves to the Monday after). <b>Pick up</b> claims a dog ahead of time, <b>Move date</b> picks another weekday, <b>Remove</b> takes a dog off when it leaves court hold. Tick dogs and press <b>Open in Processing</b> to add them to your Processing list as 28-day checks (they count under Processing). The calendar underneath is closed until you open it.</p></div></details>
       <details><summary>How do I pick up a case?</summary><div><p>In <b>Cases</b>, press <b>Pick up →</b> on a card. To take several, tick their boxes and press <b>Pick up N selected, sorted by location</b>. Type your initials once in the box at the top left at the start of the day; picking up uses them (no prompt) and they show on the card (&ldquo;Picked up 10:32 by AB&rdquo;), and opens the shift tool for that animal. Once a case is picked up it leaves the pick-up list for the other vets. If another vet got there first you'll be told it was skipped.</p></div></details>
       <details><summary>I picked a case up but got called away — how do I put it back?</summary><div><p>Press <b>Put back</b> on the card. Only the vet who picked it up can put it back. The case returns to its tier column for any vet to pick up. No reason is needed. Its time target keeps running from when it was first flagged, and the card shows "Put back" with the time. A case showing "waiting on medication" also has <b>Put back</b>, which any vet can press: it comes off the nurses&rsquo; list and returns to the queue.</p></div></details>
       <details><summary>How do I finish a case?</summary><div><p>Press <b>DONE</b> once you have seen the animal. For a medication case the DONE panel asks for the medication details, and the case then waits for the nurses to make the label. Pressing <b>Register</b> in Sick &amp; Injured completes the case, medication or not: it only goes to the nurses when you send it to them.</p></div></details>
@@ -516,10 +571,113 @@
     MemoExtras.load(sb).then(d => memoExtras().setDate(d));
     NURSE_TREATMENTS = ntRes.data || [];
     NURSE_DOSES = ndRes.data || [];
+    loadCourt();
     ROSTER = {};
     (rosterRes.data || []).forEach(r => { (ROSTER[r.shift] ??= []).push(r); });
     renderAll();
   }
+
+
+  /* ---------- court hold checks (2026-12-03) ---------- */
+  let COURT = [], courtView = new Date(), courtSel = '', courtCalOk = false;
+  const courtChosen = new Set();
+  const CH = window.CourtHold;
+  const chToday = () => LDHLogic.localISO(new Date());
+  const chFmt = iso => CH.parse(iso).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const chKind = d => CH.kindOf(d, d.next_due);
+  const chLabel = d => chKind(d) === 'pe' ? 'Full PE under sedation' : '28-day visual check';
+  async function loadCourt() {
+    const r = await sb.from('court_hold_dogs').select('*').eq('active', true).order('next_due', { ascending: true });
+    courtCalOk = !r.error;                       // the table is not there yet (database update not run): the card stays hidden
+    COURT = r.error ? [] : (r.data || []);
+    renderCourt();
+  }
+  function chRow(d) {
+    const today = chToday(), late = d.next_due < today, me = storedVetInit(), mine = d.claimed_by && d.claimed_by === me;
+    const stateTag = late ? '<span class="ch-tag late">overdue</span>' : d.next_due === today ? '<span class="ch-tag">due today</span>' : '<span class="ch-tag">' + esc(chFmt(d.next_due)) + '</span>';
+    return `<div class="ch-row"><input type="checkbox" data-ch-pick="${esc(d.tag)}" ${courtChosen.has(d.tag) ? 'checked' : ''} ${d.claimed_by && !mine ? 'disabled' : ''}>
+      <div><span class="ch-id">${esc(d.tag)}</span>${stateTag}${chKind(d) === 'pe' ? '<span class="ch-tag pe">full PE under sedation</span>' : ''}${d.claimed_by ? `<span class="ch-tag mine">picked up by ${esc(d.claimed_by)}</span>` : ''}
+        <div class="ch-meta">${esc(chLabel(d))} &middot; came in ${esc(chFmt(d.came_in))}${late ? ' &middot; was due ' + esc(chFmt(d.next_due)) : ''}${!d.next_pe && !d.force_pe ? ' &middot; yearly PE date not set' : ''}</div></div>
+      <div class="ch-btns">${d.claimed_by ? `<button type="button" class="secondary" data-ch-un="${esc(d.tag)}">Put back</button>` : `<button type="button" class="ch-go" data-ch-pu="${esc(d.tag)}">Pick up</button>`}<button type="button" class="secondary" data-ch-mv="${esc(d.tag)}">Move date</button><button type="button" class="secondary" data-ch-rm="${esc(d.tag)}" style="color:var(--critical);">Remove</button></div></div>`;
+  }
+  function renderCourt() {
+    const card = document.getElementById('court-hold');
+    card.style.display = courtCalOk ? '' : 'none';
+    if (!courtCalOk) return;
+    const today = chToday(), now = COURT.filter(d => d.next_due <= today), me = storedVetInit();
+    if (!courtSel) courtSel = today;
+    document.getElementById('ch-count').textContent = now.length ? now.length + ' due or overdue' : 'none due';
+    const pickable = now.filter(d => !d.claimed_by || d.claimed_by === me);
+    document.getElementById('ch-bar').innerHTML = now.length
+      ? `<button type="button" id="ch-open" ${courtChosen.size ? '' : 'disabled'} style="background:var(--ink);color:#fff;border-color:var(--ink);">Open ${courtChosen.size || ''} in Processing</button><button type="button" class="secondary" id="ch-all">${pickable.length && pickable.every(d => courtChosen.has(d.tag)) ? 'Unselect all' : 'Select all'}</button><span class="ch-meta">Adds the ticked dogs to your Processing list as 28-day checks (the location is filled in there) and marks them picked up by you.</span>` : '';
+    document.getElementById('ch-list').innerHTML = now.length ? now.map(chRow).join('') : '<div class="ch-empty">No court hold checks due today.</div>';
+    const first = new Date(courtView.getFullYear(), courtView.getMonth(), 1), off = (first.getDay() + 6) % 7;
+    document.getElementById('ch-month').textContent = first.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+    let h = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(x => `<div class="ch-dow">${x}</div>`).join('');
+    for (let w = 0; w < 6; w++) for (let i = 0; i < 5; i++) {
+      const dt = new Date(first.getFullYear(), first.getMonth(), 1 - off + w * 7 + i), iso = LDHLogic.localISO(dt);
+      if (w === 5 && i === 0 && dt.getMonth() !== first.getMonth()) { w = 99; break; }
+      const here = COURT.filter(d => d.next_due === iso);
+      h += `<div class="ch-day ${dt.getMonth() !== first.getMonth() ? 'out' : ''} ${iso === today ? 'today' : ''} ${iso === courtSel ? 'sel' : ''}" data-ch-day="${iso}"><div class="n"><span>${dt.getDate()}</span>${here.length ? `<span>${here.length}</span>` : ''}</div>` +
+        here.slice(0, 2).map(d => `<span class="ch-chip ${d.next_due < today ? 'late' : d.claimed_by ? 'mine' : chKind(d) === 'pe' ? 'pe' : ''}">${esc(d.tag)} ${chKind(d) === 'pe' ? 'PE' : ''}</span>`).join('') + (here.length > 2 ? `<span class="ch-chip more">+${here.length - 2} more</span>` : '') + '</div>';
+    }
+    document.getElementById('ch-cal').innerHTML = h;
+    const dl = COURT.filter(d => d.next_due === courtSel);
+    document.getElementById('ch-seltitle').textContent = chFmt(courtSel) + (dl.length ? '' : ': nothing due');
+    document.getElementById('ch-daylist').innerHTML = dl.map(chRow).join('');
+    const done = COURT.filter(d => d.last_done).sort((a, b) => b.last_done.localeCompare(a.last_done)).slice(0, 8);
+    document.getElementById('ch-done').innerHTML = '<tr><th>Dog</th><th>Done</th><th>Next check</th></tr>' + (done.length ? done.map(d => `<tr><td>${esc(d.tag)}</td><td>${esc(chFmt(d.last_done))}</td><td><b>${esc(chFmt(d.next_due))}</b>${chKind(d) === 'pe' ? ' (PE)' : ''}</td></tr>`).join('') : '<tr><td colspan="3" class="ch-empty">Nothing done yet.</td></tr>');
+  }
+  async function courtUpdate(tags, patch, guard) {
+    let q = sb.from('court_hold_dogs').update(patch).in('tag', tags);
+    if (guard) q = guard(q);
+    const { data, error } = await q.select('tag');
+    if (error) { alert('Could not save: ' + error.message); return null; }
+    await loadCourt();
+    return data || [];
+  }
+  const chAskDate = (msg, def) => {
+    const v = (prompt(msg, def) || '').trim(); if (!v) return '';
+    let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/), iso = '';
+    if (m) iso = m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+    else if ((m = v.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/))) iso = (m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : String(new Date().getFullYear())) + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+    if (!iso || isNaN(CH.parse(iso))) { alert('Type the date like 28/12/2026 or 2026-12-28.'); return ''; }
+    return iso;
+  };
+  async function courtClick(e) {
+    const g = a => e.target.dataset && e.target.dataset[a];
+    if (g('chPu')) { const who = askVetInitials(); if (!who) return; const r = await courtUpdate([g('chPu')], { claimed_by: who, claimed_at: new Date().toISOString() }, q => q.is('claimed_by', null)); if (r && !r.length) alert(g('chPu') + ' was just picked up by someone else.'); return; }
+    if (g('chUn')) { const d = COURT.find(x => x.tag === g('chUn')), who = askVetInitials(); if (!who || !d) return; if (d.claimed_by && d.claimed_by !== who) { alert(d.tag + ' was picked up by ' + d.claimed_by + '. Only ' + d.claimed_by + ' can put it back.'); return; } courtChosen.delete(d.tag); await courtUpdate([d.tag], { claimed_by: null, claimed_at: null }); return; }
+    if (g('chMv')) { const d = COURT.find(x => x.tag === g('chMv')); if (!d) return; const iso = chAskDate('Move ' + d.tag + ' to which date? (Monday to Friday, like 28/12/2026)', d.next_due.split('-').reverse().join('/')); if (!iso) return; const dow = CH.parse(iso).getUTCDay(); if (dow === 0 || dow === 6) { alert('Checks are Monday to Friday. Pick a weekday.'); return; } courtSel = iso; courtView = new Date(CH.parse(iso).getUTCFullYear(), CH.parse(iso).getUTCMonth(), 1); await courtUpdate([d.tag], { next_due: iso }); return; }
+    if (g('chRm')) { if (!confirm('Remove ' + g('chRm') + ' from the court hold calendar? (it has left court hold)')) return; courtChosen.delete(g('chRm')); await courtUpdate([g('chRm')], { active: false }); return; }
+    if (g('chDay')) { courtSel = g('chDay'); renderCourt(); return; }
+    const day = e.target.closest && e.target.closest('[data-ch-day]'); if (day) { courtSel = day.dataset.chDay; renderCourt(); return; }
+    if (e.target.id === 'ch-all') { const me = storedVetInit(), list = COURT.filter(d => d.next_due <= chToday() && (!d.claimed_by || d.claimed_by === me)); const on = list.every(d => courtChosen.has(d.tag)); list.forEach(d => on ? courtChosen.delete(d.tag) : courtChosen.add(d.tag)); renderCourt(); return; }
+    if (e.target.id === 'ch-prev') { courtView = new Date(courtView.getFullYear(), courtView.getMonth() - 1, 1); renderCourt(); return; }
+    if (e.target.id === 'ch-next') { courtView = new Date(courtView.getFullYear(), courtView.getMonth() + 1, 1); renderCourt(); return; }
+    if (e.target.id === 'ch-today') { courtView = new Date(); courtSel = chToday(); renderCourt(); return; }
+    if (e.target.id === 'ch-add') {
+      const tag = (prompt('Shelter tag of the dog (like CZU587):') || '').trim().toUpperCase(); if (!tag) return;
+      if (!/^[A-Z0-9-]{3,20}$/.test(tag)) { alert('Type just the shelter tag, like CZU587.'); return; }
+      const came = chAskDate('Date it came in (like 06/11/2026):', ''); if (!came) return;
+      const due = chAskDate('When is its next check due? (Monday to Friday)', CH.monthlyAfter(chToday()).split('-').reverse().join('/')); if (!due) return;
+      const initialPe = confirm('Does ' + tag + ' need its INITIAL full PE under sedation?\n\nOK = yes (it is due on the date you gave). Cancel = no, it starts with the monthly visual checks.');
+      const { error } = await sb.from('court_hold_dogs').insert({ tag, came_in: came, next_due: CH.weekdayOnOrAfter(due), next_pe: CH.yearlyAfter(came), force_pe: initialPe });
+      if (error) { alert(error.code === '23505' ? tag + ' is already on the calendar.' : 'Could not add: ' + error.message); return; }
+      await loadCourt(); return;
+    }
+    if (e.target.id === 'ch-open') {
+      const who = askVetInitials(); if (!who || !courtChosen.size) return;
+      const tags = Array.from(courtChosen), dogs = COURT.filter(d => tags.includes(d.tag));
+      const got = await courtUpdate(tags, { claimed_by: who, claimed_at: new Date().toISOString() }, q => q.or('claimed_by.is.null,claimed_by.eq.' + who));
+      if (!got) return;
+      const items = dogs.filter(d => got.some(x => x.tag === d.tag)).map(d => ({ id: d.tag, location: '', problem: '', court: true, kind: chKind(d) }));
+      if (items.length) window.open(handOffUrl('https://julianaxue-35.github.io/ldh-shift-tools/processing.html', items), '_blank');
+      courtChosen.clear(); renderCourt(); return;
+    }
+  }
+  document.getElementById('court-hold').addEventListener('click', courtClick);
+  document.getElementById('court-hold').addEventListener('change', e => { const t = e.target.dataset && e.target.dataset.chPick; if (!t) return; e.target.checked ? courtChosen.add(t) : courtChosen.delete(t); renderCourt(); });
 
   function searchPool() {
     const q = LDHLogic.normId(document.getElementById('search-box').value);
