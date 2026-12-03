@@ -317,6 +317,11 @@
           </div>
         </div>
       </details>
+      <details class="ch-cal" id="ch-all-wrap">
+        <summary>All court hold dogs (<span id="ch-all-count">0</span>)</summary>
+        <input type="text" id="ch-all-q" placeholder="Search by tag..." autocomplete="off" style="margin:6px 0; max-width:220px; padding:4px 8px; font-size:0.78rem;">
+        <div id="ch-all-list"></div>
+      </details>
     </section>
 
     <section class="card" id="animal-history" style="display:none;">
@@ -405,7 +410,7 @@
       <details><summary>How do I see or change a request I sent?</summary><div><p>Press <b>My requests</b> at the top of the page. It lists what was sent under <b>your initials</b> (the ones on the button) in the last 7 days, marked <b>Waiting</b>, <b>Picked up</b> or <b>Done</b>. Press <b>Edit</b> to change one that is still waiting. There are no replies. If something is missing, check the initials: anything sent without them, or under different ones, is not listed.</p></div></details>
       <details><summary>A flag has a Photo button</summary><div><p>Staff can attach one phone photo when they flag an animal. Press <b>Photo</b> on the case to see it full screen; tap to close. When you mark the case <b>DONE</b> the photo is deleted for good (the case itself is kept for the 3-month review), so put anything you need to keep in your note.</p></div></details>
       <details><summary>I sent a request with the wrong location. Can I fix it?</summary><div><p>Yes. Press <b>Edit</b> (or <b>Edit location</b>) on the request. Change the space and pen, and for a nurse request the number of animals, the timing or the note; for a treatment the treatment name. Press <b>Save changes</b>. Anyone on the dashboard can do this, and the other pages update by themselves. A treatment's times a day and days cannot be changed this way: stop the course and send a new one.</p></div></details>
-      <details><summary>How do the court hold checks work?</summary><div><p>The <b>Court hold checks</b> card (under the rings) lists the dogs due today and any overdue. Each dog has a monthly <b>28-day visual check</b>; once a year, counted from the day it came in, the check is a <b>full PE under sedation</b> instead. Registering the check in Processing schedules the next one: the same date next month <b>from the day it was actually done</b>, Monday to Friday (a weekend date moves to the Monday after). <b>Pick up</b> claims a dog and opens it in Processing as a 28-day check (<b>Open in Processing</b> opens it again later). <b>Comment</b> adds a note to a dog's row (it clears when the check is done). <b>Done</b> marks a check done on the dashboard without the tool and schedules the next one. <b>Move date</b> picks another weekday, <b>Remove</b> takes a dog off when it leaves court hold. Two weeks before a dog's yearly full PE a purple <b>Book a full PE under sedation</b> box appears: press <b>Book</b> and choose the date, and the check is set to that day as a full PE. Tick dogs and press <b>Open in Processing</b> to add them to your Processing list as 28-day checks (they count under Processing). The calendar underneath is closed until you open it.</p></div></details>
+      <details><summary>How do the court hold checks work?</summary><div><p>The <b>Court hold checks</b> card (under the rings) lists the dogs due today and any overdue. Each dog has a monthly <b>28-day visual check</b>; once a year, counted from the day it came in, the check is a <b>full PE under sedation</b> instead. Registering the check in Processing schedules the next one: the same date next month <b>from the day it was actually done</b>, Monday to Friday (a weekend date moves to the Monday after). <b>Pick up</b> claims a dog and opens it in Processing as a 28-day check (<b>Open in Processing</b> opens it again later). <b>Comment</b> adds a note to a dog's row (it clears when the check is done). <b>Done</b> marks a check done on the dashboard without the tool and schedules the next one. <b>All court hold dogs</b> (under the calendar, with a search box) lists every dog on the calendar, including ones not due yet, so you can remove one that has left. <b>Move date</b> picks another weekday, <b>Remove</b> takes a dog off when it leaves court hold. Two weeks before a dog's yearly full PE a purple <b>Book a full PE under sedation</b> box appears: press <b>Book</b> and choose the date, and the check is set to that day as a full PE. Tick dogs and press <b>Open in Processing</b> to add them to your Processing list as 28-day checks (they count under Processing). The calendar underneath is closed until you open it.</p></div></details>
       <details><summary>How do I pick up a case?</summary><div><p>In <b>Cases</b>, press <b>Pick up →</b> on a card. To take several, tick their boxes and press <b>Pick up N selected, sorted by location</b>. Type your initials once in the box at the top left at the start of the day; picking up uses them (no prompt) and they show on the card (&ldquo;Picked up 10:32 by AB&rdquo;), and opens the shift tool for that animal. Once a case is picked up it leaves the pick-up list for the other vets. If another vet got there first you'll be told it was skipped.</p></div></details>
       <details><summary>I picked a case up but got called away — how do I put it back?</summary><div><p>Press <b>Put back</b> on the card. Only the vet who picked it up can put it back. The case returns to its tier column for any vet to pick up. No reason is needed. Its time target keeps running from when it was first flagged, and the card shows "Put back" with the time. A case showing "waiting on medication" also has <b>Put back</b>, which any vet can press: it comes off the nurses&rsquo; list and returns to the queue.</p></div></details>
       <details><summary>How do I finish a case?</summary><div><p>Press <b>DONE</b> once you have seen the animal. For a medication case the DONE panel asks for the medication details, and the case then waits for the nurses to make the label. Pressing <b>Register</b> in Sick &amp; Injured completes the case, medication or not: it only goes to the nurses when you send it to them.</p></div></details>
@@ -645,6 +650,10 @@
     const dl = COURT.filter(d => d.next_due === courtSel);
     document.getElementById('ch-seltitle').textContent = chFmt(courtSel) + (dl.length ? '' : ': nothing due');
     document.getElementById('ch-daylist').innerHTML = dl.map(chRow).join('');
+    const q = (document.getElementById('ch-all-q').value || '').trim().toUpperCase();
+    const all = COURT.filter(d => !q || d.tag.includes(q)).sort((a, b) => a.next_due.localeCompare(b.next_due) || a.tag.localeCompare(b.tag));
+    document.getElementById('ch-all-count').textContent = COURT.length;
+    document.getElementById('ch-all-list').innerHTML = all.length ? all.map(chRow).join('') : '<div class="ch-empty">' + (COURT.length ? 'No dog matches that tag.' : 'No dogs on court hold.') + '</div>';
     const done = COURT.filter(d => d.last_done).sort((a, b) => b.last_done.localeCompare(a.last_done)).slice(0, 8);
     document.getElementById('ch-done').innerHTML = '<tr><th>Dog</th><th>Done</th><th>Next check</th></tr>' + (done.length ? done.map(d => `<tr><td>${esc(d.tag)}</td><td>${esc(chFmt(d.last_done))}</td><td><b>${esc(chFmt(d.next_due))}</b>${chKind(d) === 'pe' ? ' (PE)' : ''}</td></tr>`).join('') : '<tr><td colspan="3" class="ch-empty">Nothing done yet.</td></tr>');
   }
@@ -724,6 +733,7 @@
     }
   }
   document.getElementById('court-hold').addEventListener('click', courtClick);
+  document.getElementById('ch-all-q').addEventListener('input', renderCourt);
   document.getElementById('court-hold').addEventListener('change', e => { const t = e.target.dataset && e.target.dataset.chPick; if (!t) return; e.target.checked ? courtChosen.add(t) : courtChosen.delete(t); renderCourt(); });
 
   function searchPool() {
