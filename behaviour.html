@@ -28,6 +28,9 @@
 <script src="lib/trend-chart.js"></script>
 <script src="lib/fsa.js"></script>
 <script src="lib/fir-panel.js?v=20261109c"></script>
+<script src="lib/memo-extras.js?v=20261204a"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="lib/minutes-docx.js?v=20261204a"></script>
 <style>
   :root {
     --bg: #F4F6FB;
@@ -185,6 +188,11 @@
   main { min-width: 0; }
   @media (max-width: 900px) { .bh-cols { grid-template-columns: 1fr; } }
   @media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  /* the Behaviour team's own memo board */
+  #bh-memo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  #bh-memo-board .memo { background: #fff; border: 1px solid rgba(30,34,56,0.08); border-radius: 14px; padding: 12px 16px; font-size: 0.88rem; line-height: 1.5; }
+  #bh-memo-board .memo strong { font-weight: 700; } #bh-memo-board .memo-done { opacity: 0.7; }
+  #bh-memo-post textarea { min-height: 60px; width: 100%; }
 </style>
 </head>
 <body>
@@ -239,6 +247,16 @@
     <section class="card" id="bh-completed"><h2>Completed <span id="completed-count" class="box-count"></span></h2>
       <p class="subtle" style="margin:-8px 0 8px;">Finished cases stay here with their note for 24 hours, then are removed. Ticked by mistake? Put it back.</p>
       <div id="completed-list"></div></section>
+    <section class="card" id="bh-memo-board"><h2>Memo board</h2>
+      <p class="subtle" style="margin:-8px 0 10px;">A place to record topics to discuss at the Behaviour team meetings. This board is the Behaviour team&rsquo;s own: the vets and nurses do not see it, and you do not see theirs.</p>
+      <div id="bh-memo-list"></div>
+      <button type="button" class="secondary" id="bh-memo-completed-toggle" style="display:none; padding:6px 12px; font-size:0.75rem; margin-bottom:10px;"></button>
+      <div id="bh-memo-completed-list"></div>
+      <div id="bh-memo-extras" style="border-top:1px solid rgba(30,34,56,0.08);padding-top:10px;margin-top:4px;"></div>
+      <div id="bh-memo-post">
+        <textarea id="bh-memo-text" placeholder="Post a memo..." rows="2"></textarea>
+        <button type="button" id="bh-memo-submit">Post</button>
+      </div></section>
     <section class="card" id="bh-stats"><h2>What the Behaviour team has done</h2><div id="bh-stats-body"></div></section>
     </div>
       <div id="faq-panel" class="faq-overlay" role="dialog" aria-label="FAQ">
@@ -260,6 +278,8 @@
       <details><summary>What do the time frames and red cards mean?</summary><div><p>A card shows how long is left. <b>30&ndash;60 min</b> is due an hour after it was sent, <b>within today</b> is due by the end of today, and <b>within 48 hours</b> is due two days after it was sent. Past the time it turns red and says <i>overdue by &hellip;</i>. Cards are sorted with the soonest due first. Use the filters at the top to show one kind, one time frame or courthold only.</p></div></details>
       <details><summary>How do I finish a task?</summary><div><p>Press <b>Done</b>, write a note (what you found and the plan; it is required) and confirm. The card leaves your board, and the note, your initials and the time show on that animal&rsquo;s card on the <b>Shelter board</b> for 24 hours. Done tasks are deleted from the database after 7 days.</p></div></details>
       <details><summary>What is the &ldquo;Medical note from vets&rdquo; button?</summary><div><p>When a vet sends an animal from a shift tool, their whole current note is attached to the card. Press the button to read it (you cannot edit it). <b>The moment you tick Done, the note is deleted from the database.</b> If a task is never ticked Done, the note is deleted within 7 days anyway. Copy anything you need into your own records before you tick Done.</p></div></details>
+      <h3 class="faq-group">Memo board</h3>
+      <details><summary>What is the memo board?</summary><div><p>A place to record topics to discuss at the Behaviour team meetings. Type a memo and press <b>Post</b>. Tick it off when it has been covered, or use <b>Tick all off</b> after the meeting. Ticked memos stay under <b>completed</b> for 24 hours and can be deleted. Set the <b>next meeting</b> date at the top of the board, and <b>Download minutes</b> to get a Word page with a row for each open memo. This board belongs to the Behaviour team only: the vets and nurses have their own and neither sees the other&rsquo;s.</p></div></details>
       <h3 class="faq-group">Asking the vets</h3>
       <details><summary>How do I ask the vets for shelter stress medication or a post adoption med pack?</summary><div><p>Use the <b>Send a request</b> card at the top. Choose <b>What</b> (<i>Dispense shelter stress medication</i>, <i>Post adoption med pack</i> or <i>Other</i>), type the animal ID, choose the space and pen / detail, write a reason or note, tick <b>Courthold</b> if it applies, enter your initials and press <b>Send to vets</b>. It goes onto the vet board like any other request, so you do not have to switch pages. For <i>Other</i>, say what you need in the note.</p></div></details>
       <details><summary>The animal is a courthold — does that change anything?</summary><div><p>Ticking Courthold marks the request so the vets can see it. A <i>Courthold reassessment</i> task from staff always shows a COURTHOLD badge, and the <b>courthold</b> filter shows only those.</p></div></details>
@@ -341,12 +361,72 @@
         ${P.map(([k, label]) => `<tr data-period="${k}" style="text-align:right; border-top:1px solid var(--border);"><td style="text-align:left; padding:6px 0;">${label}</td><td><b>${s.cases[k].total}</b></td><td><b>${s.cases[k].avg}</b></td><td><b>${s.courthold[k].total}</b></td><td><b>${s.incident_review[k].total}</b></td></tr>`).join('')}
       </table></div>`;
   }
+
+  /* ---------- the Behaviour team's own memo board (2026-12-04): separate tables, never shared with the vets or nurses ---------- */
+  let BH_MEMOS = [], bhShowCompleted = false, bhMemoExtrasUi = null;
+  function bhMemoRow(m, isDone) {
+    return `<div class="memo ${isDone ? 'memo-done' : ''}">
+      <label style="display:flex; gap:8px; align-items:flex-start; margin:0; cursor:pointer;">
+        <input type="checkbox" class="bh-memo-tick" data-id="${esc(m.id)}" ${isDone ? 'checked' : ''} style="width:auto; margin-top:4px;">
+        <span><strong>${esc(m.author)}</strong>: ${esc(m.text)}</span>
+      </label>
+      ${isDone ? `<button type="button" class="secondary bh-memo-del" data-id="${esc(m.id)}" style="padding:3px 10px; font-size:0.7rem; margin-top:6px;">Delete</button>` : ''}
+    </div>`;
+  }
+  function bhMemoExtras() {
+    if (!bhMemoExtrasUi) bhMemoExtrasUi = MemoExtras.mount({ sb, el: $('bh-memo-extras'), table: 'behaviour_meeting', memosTable: 'behaviour_memos', meetingLabel: 'Next Behaviour team meeting', getOpenCount: () => LDHLogic.splitMemos(BH_MEMOS).active.length, reload: () => loadBhMemos(), onDownload: bhDownloadMinutes });
+    return bhMemoExtrasUi;
+  }
+  async function bhDownloadMinutes(date) {
+    const blob = await MinutesDocx.build(JSZip, { title: 'Behaviour team meeting minutes', memos: LDHLogic.splitMemos(BH_MEMOS).active.slice().reverse(), meetingDate: date || null });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'Behaviour-meeting-minutes-' + LDHLogic.localISO(new Date()) + '.docx';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function renderBhMemos() {
+    const { active, completed } = LDHLogic.splitMemos(BH_MEMOS);
+    bhMemoExtras().refresh();
+    $('bh-memo-list').innerHTML = active.map(m => bhMemoRow(m, false)).join('') || '<p class="empty-state">No open memos.</p>';
+    const toggle = $('bh-memo-completed-toggle');
+    toggle.textContent = (bhShowCompleted ? 'Hide' : 'Show') + ' completed (' + completed.length + ')';
+    toggle.style.display = completed.length ? 'inline-block' : 'none';
+    $('bh-memo-completed-list').innerHTML = bhShowCompleted ? completed.map(m => bhMemoRow(m, true)).join('') : '';
+  }
+  async function loadBhMemos() {
+    const iso = new Date(Date.now() - 24 * 3600000).toISOString();
+    const r = await sb.from('behaviour_memos').select('*').or('done.eq.false,done_at.gte.' + iso).order('created_at', { ascending: false });
+    BH_MEMOS = r.error ? [] : (r.data || []);
+    $('bh-memo-board').style.display = r.error ? 'none' : '';      // the database update has not been run yet: no board
+    if (!r.error) { MemoExtras.load(sb, 'behaviour_meeting').then(d => bhMemoExtras().setDate(d)); renderBhMemos(); }
+  }
+  $('bh-memo-board').addEventListener('change', async (e) => {
+    const cb = e.target.closest('.bh-memo-tick'); if (!cb) return;
+    const { error } = await sb.from('behaviour_memos').update({ done: cb.checked, done_at: cb.checked ? new Date().toISOString() : null }).eq('id', cb.dataset.id);
+    if (error) alert('Could not update memo: ' + error.message);
+    loadBhMemos();
+  });
+  $('bh-memo-board').addEventListener('click', async (e) => {
+    const del = e.target.closest('.bh-memo-del');
+    if (del) {
+      if (confirm('Delete this memo permanently?')) { const { error } = await sb.from('behaviour_memos').delete().eq('id', del.dataset.id); if (error) alert('Could not delete memo: ' + error.message); loadBhMemos(); }
+      return;
+    }
+    if (e.target.id === 'bh-memo-completed-toggle') { bhShowCompleted = !bhShowCompleted; renderBhMemos(); }
+  });
+  $('bh-memo-submit').addEventListener('click', async () => {
+    const text = $('bh-memo-text').value.trim(); if (!text) return;
+    const { error } = await sb.from('behaviour_memos').insert({ author: 'Behaviour team', text });
+    if (error) { alert('Could not post: ' + error.message); return; }
+    $('bh-memo-text').value = ''; loadBhMemos();
+  });
+
   async function loadAll() {
     const { data, error } = await sb.from('behaviour_tasks').select('*').order('created_at', { ascending: true });
     if (!error) { ROWS = data || []; checkForNewTasks(); }
     const vr = await sb.from('tasks').select('*').like('problem', 'Behaviour team request%').or('done.eq.false,completed_at.gte.' + new Date(Date.now() - 24 * 3600000).toISOString()).order('created_at', { ascending: true });   // open ones, plus those the vets finished (shown for 24 h)
     if (!vr.error) WAITING = vr.data || [];
     render(); renderWaiting();
+    loadBhMemos();
     await loadCounts(); renderStats();
   }
   function filtered() {
@@ -580,7 +660,7 @@
     showTab(tab0);
     await loadAll();
     await fir.reload();
-    OpsCore.subscribe(['behaviour_tasks', 'tasks'], loadAll);
+    OpsCore.subscribe(['behaviour_tasks', 'tasks', 'behaviour_memos', 'behaviour_meeting'], loadAll);
     OpsCore.subscribe(['fsa_cats'], fir.reload);
     setInterval(render, 60000);
     $('signout-link').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
