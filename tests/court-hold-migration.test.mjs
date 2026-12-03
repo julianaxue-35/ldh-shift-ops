@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const SQL = fs.readFileSync(path.resolve(import.meta.dirname, '../supabase/migrations/0055_court_hold.sql'), 'utf8');
+const SQL = fs.readFileSync(path.resolve(import.meta.dirname, '../supabase/migrations/0055_court_hold.sql'), 'utf8') + fs.readFileSync(path.resolve(import.meta.dirname, '../supabase/migrations/0056_court_hold_note.sql'), 'utf8');
 test('court hold: staff read, add and change dogs (not delete); the sync account and anon cannot; safe to rerun', async () => {
   const d = new PGlite();
   await d.exec(`create schema auth; create function auth.role() returns text language sql as $$ select coalesce(current_setting('app.role', true), 'anon') $$;
@@ -14,7 +14,8 @@ test('court hold: staff read, add and change dogs (not delete); the sync account
     try { return (await d.query(sql)).rows; } finally { await d.exec('reset role'); } };
   await as('authenticated', "insert into public.court_hold_dogs (tag, came_in, next_due) values ('FICT1', '2026-10-12', '2026-12-28')");
   assert.equal((await as('authenticated', "select * from public.court_hold_dogs")).length, 1);
-  await as('authenticated', "update public.court_hold_dogs set claimed_by = 'JX' where tag = 'FICT1'");
+  await as('authenticated', "update public.court_hold_dogs set claimed_by = 'JX', note = 'sedation booked Thursday' where tag = 'FICT1'");
+  assert.equal((await as('authenticated', "select note from public.court_hold_dogs"))[0].note, 'sedation booked Thursday');
   assert.equal((await as('authenticated', "select claimed_by from public.court_hold_dogs"))[0].claimed_by, 'JX');
   const sync = '{"app_metadata":{"role":"sync_writer"}}';
   assert.equal((await as('authenticated', 'select * from public.court_hold_dogs', sync)).length, 0);
