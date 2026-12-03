@@ -1,5 +1,6 @@
 // LDH Shift Ops — offline-tool sync (completions + list-load).
 //
+//  13. { court_done: {tag, done_date} } — (2026-12-03) a 28-day court hold check was registered: schedule that dog's next one
 // Five request shapes (delete added 2026-09-25, chart + status 2026-09-26),
 // same endpoint, same shared secret:
 //   1. { title, location, shift }        — one item just ticked "Completed"
@@ -225,6 +226,34 @@ function conditionsOfRow(r) {
   return Array.isArray(r.conditions) && r.conditions.length ? r.conditions : (r.condition ? [r.condition] : []);
 }
 // conditions-of-end
+
+// court-hold-start
+  function ch_parse(s) { var p = String(s).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  function ch_iso(d) { return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+  function ch_weekdayOnOrAfter(iso) {
+    var d = ch_parse(iso);
+    while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d = new Date(d.getTime() + 86400000);
+    return ch_iso(d);
+  }
+  function ch_lastDay(y, m) { return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); }   // m is 0-based
+  function ch_addMonths(iso, n) {
+    var d = ch_parse(iso), t = d.getUTCFullYear() * 12 + d.getUTCMonth() + n, y = Math.floor(t / 12), m = t % 12;
+    return ch_iso(new Date(Date.UTC(y, m, Math.min(d.getUTCDate(), ch_lastDay(y, m)))));
+  }
+  function ch_monthlyAfter(doneIso) { return ch_weekdayOnOrAfter(ch_addMonths(doneIso, 1)); }
+  function ch_yearlyAfter(iso) { return ch_weekdayOnOrAfter(ch_addMonths(iso, 12)); }
+  // 'pe' when this dog's yearly full PE under sedation falls on or before the date (or it has been asked for now), else 'visual'
+  function ch_kindOf(dog, dueIso) {
+    return (dog && (dog.force_pe || (dog.next_pe && dueIso >= dog.next_pe))) ? 'pe' : 'visual';
+  }
+  // what to store when a check is done on doneIso: the next monthly date from that day; after a full PE, the next yearly one too
+  function ch_afterDone(dog, doneIso) {
+    var kind = ch_kindOf(dog, dog.next_due);
+    var patch = { last_done: doneIso, next_due: ch_monthlyAfter(doneIso), claimed_by: null, claimed_at: null };
+    if (kind === 'pe') { patch.next_pe = ch_yearlyAfter(doneIso); patch.force_pe = false; }
+    return { kind: kind, patch: patch };
+  }
+// court-hold-end
 
 // surgery-validate-start
 // Surgery stats: the Surgery tool reports each registered surgery (species + procedure only). Routine = spey / castrate.
@@ -579,6 +608,26 @@ Deno.serve(async (req) => {
       status: 200,
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
     });
+  }
+
+  // Shape 13 (2026-12-03): { court_done: {tag, done_date} } — a 28-day court hold check was registered in Processing / Sick & Injured.
+  // Schedules that dog's next check (same date next month from done_date, Monday to Friday; a full PE under sedation also restarts the year).
+  // UPDATE only: a tag that is not on the court hold calendar is ignored.
+  if (body.court_done && typeof body.court_done === 'object') {
+    const tag = typeof body.court_done.tag === 'string' ? body.court_done.tag.trim().toUpperCase() : '';
+    const doneDate = typeof body.court_done.done_date === 'string' ? body.court_done.done_date : '';
+    const okDate = /^\d{4}-\d{2}-\d{2}$/.test(doneDate) && Math.abs(Date.now() - ch_parse(doneDate).getTime()) < 14 * 86400000;
+    if (!/^[A-Z0-9-]{3,20}$/.test(tag) || !okDate) {
+      return new Response(JSON.stringify({ error: 'court_done needs a tag and a date within the last two weeks (yyyy-mm-dd)' }), { status: 400, headers: CORS_HEADERS });
+    }
+    const got = await supabase.from('court_hold_dogs').select('*').eq('tag', tag).eq('active', true).limit(1);
+    if (got.error) return new Response(JSON.stringify({ error: got.error.message }), { status: 500, headers: CORS_HEADERS });
+    const dog = (got.data ?? [])[0];
+    if (!dog) return new Response(JSON.stringify({ ok: true, found: false }), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+    const r = ch_afterDone(dog, doneDate);
+    const upd = await supabase.from('court_hold_dogs').update(r.patch).eq('tag', tag);
+    if (upd.error) return new Response(JSON.stringify({ error: upd.error.message }), { status: 500, headers: CORS_HEADERS });
+    return new Response(JSON.stringify({ ok: true, found: true, kind: r.kind, next_due: r.patch.next_due }), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
   }
 
   // Shape 6 (2026-10-09): { care: {title, shift, treatment, plan} } — see header. Update-only.
