@@ -38,10 +38,10 @@ test('a check is a full PE from the yearly date on, or when asked for now', () =
 test('done: the next check counts from the day it was actually done; a full PE also restarts the year', () => {
   const v = CH.afterDone({ next_due: '2026-12-28', next_pe: '2027-05-06', force_pe: false }, '2026-12-30');
   assert.equal(v.kind, 'visual');
-  assert.deepEqual(v.patch, { last_done: '2026-12-30', next_due: '2027-02-01', claimed_by: null, claimed_at: null });   // 30 Jan 2027 is a Saturday
+  assert.deepEqual(v.patch, { last_done: '2026-12-30', next_due: '2027-02-01', claimed_by: null, claimed_at: null, note: null });   // 30 Jan 2027 is a Saturday
   const p = CH.afterDone({ next_due: '2026-12-07', next_pe: null, force_pe: true }, '2026-12-08');
   assert.equal(p.kind, 'pe');
-  assert.deepEqual(p.patch, { last_done: '2026-12-08', next_due: '2027-01-08', claimed_by: null, claimed_at: null, next_pe: '2027-12-08', force_pe: false });
+  assert.deepEqual(p.patch, { last_done: '2026-12-08', next_due: '2027-01-08', claimed_by: null, claimed_at: null, note: null, next_pe: '2027-12-08', force_pe: false });
 });
 test('the Edge Function carries the same rules', () => {
   const src = fs.readFileSync(path.resolve(import.meta.dirname, '../supabase/functions/sync-completion/index.ts'), 'utf8');
