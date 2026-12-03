@@ -10,7 +10,7 @@ const STUB = `
 (() => {
   const uuid = () => 'id' + Math.random().toString(36).slice(2) + Date.now();
   window.__storage = window.__storage || {};
-  const db = window.__db = { resources: [], court_hold_dogs: [], nurse_vacc_log: [], tasks: [], memos: [], clinic_meeting: [], roster: [], nurse_requests: [], nurse_treatments: [], nurse_treatment_doses: [], flag_history: [], locations: [], surveillance_snapshots: [], noga_requests: [], nurse_chart_files: [], aa_items: [], surgery_log: [], nurse_on_duty: [], vacc_list: [], aa_done_log: [], behaviour_tasks: [], fsa_cats: [], fsa_log: [] };
+  const db = window.__db = { resources: [], court_hold_dogs: [], nurse_vacc_log: [], tasks: [], memos: [], clinic_meeting: [], behaviour_memos: [], behaviour_meeting: [], roster: [], nurse_requests: [], nurse_treatments: [], nurse_treatment_doses: [], flag_history: [], locations: [], surveillance_snapshots: [], noga_requests: [], nurse_chart_files: [], aa_items: [], surgery_log: [], nurse_on_duty: [], vacc_list: [], aa_done_log: [], behaviour_tasks: [], fsa_cats: [], fsa_log: [] };
   const now = () => new Date().toISOString();
   const defaults = {
     // Round 3 (0010_round3.sql) columns replicated here so UI tests reflect
@@ -22,6 +22,8 @@ const STUB = `
     }),
     memos: () => ({ done: false, created_at: now() }),
     clinic_meeting: () => ({}),
+    behaviour_memos: () => ({ done: false, done_at: null, created_at: now() }),
+    behaviour_meeting: () => ({}),
     roster: () => ({}),
     nurse_requests: () => ({ kind: 'vaccination', done_count: 0, arrived_at: now(), created_at: now() }),
     nurse_treatments: () => ({ stopped: false, created_at: now() }),
