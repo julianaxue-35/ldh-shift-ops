@@ -22,7 +22,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="lib/ldh-logic.js?v=20261202a"></script>
 <script src="lib/ops-core.js?v=20261128a"></script>
-<script src="lib/send-card.js?v=20261111a"></script>
+<script src="lib/send-card.js?v=20261212a"></script>
 <script src="lib/request-edit.js?v=20261208a"></script>
 <script src="lib/my-requests.js?v=20261208a"></script>
 <script src="lib/memo-extras.js?v=20261204a"></script>
@@ -259,10 +259,6 @@
       <label for="initials-processing"><span class="ini-long">Processing nurse initials (kept on this device today)</span><span class="ini-short">Processing:</span></label>
       <input id="initials-processing" maxlength="4" placeholder="e.g. AB" autocomplete="off" aria-label="Processing initials">
     </div>
-    <div class="ini-box ini-side" data-ini>
-      <label for="initials-other"><span class="ini-long">Other nurse initials (for sending requests; kept on this device today)</span><span class="ini-short">Other:</span></label>
-      <input id="initials-other" maxlength="4" placeholder="e.g. AB" autocomplete="off" aria-label="Other nurse initials">
-    </div>
     <p class="hint">Welfare nurse: medication labels, treatments due and miscellaneous tasks. Processing nurse: vaccination, microchip and UV requests.</p>
     <p class="hint" style="margin-top:14px;">
       <a href="https://julianaxue-35.github.io/ldh-tools/" style="color:var(--sidebar-text-muted);">← LDH Tools hub</a>
@@ -413,7 +409,7 @@
       <details><summary>A vet sent me a medication chart to print</summary><div><p>It appears under <b>Medication labels to make</b> as <b>Medication chart (Excel) to print</b>, with the animal and room. Press <b>Download chart to print</b>, print it, then press <b>Done</b>. The file is removed once the task is finished. Vets use this when the Admission AA is not in, for example at the weekend.</p></div></details>
       <details><summary>I sent a request with the wrong location. Can I fix it?</summary><div><p>Yes. Press <b>Edit</b> (or <b>Edit location</b>) on the request. Change the space and pen, and for a nurse request the number of animals, the timing or the note; for a treatment the treatment name. Press <b>Save changes</b>. Anyone on the dashboard can do this, and the other pages update by themselves. A treatment's times a day and days cannot be changed this way: stop the course and send a new one.</p></div></details>
       <details><summary>Which column is mine?</summary><div><p><b>Welfare nurse</b> (left): medication labels, treatments due and miscellaneous tasks. <b>Processing nurse</b> (right): vaccination, FIV and blood requests from shelter staff, plus microchip and UV tasks.</p></div></details>
-      <details><summary>What do I do first?</summary><div><p>Type your <b>initials</b> in the box at the top left, under the menu (the Welfare, Processing or Other nurse box — use Other if you are not on either column, e.g. when you are just sending a request), once for the day — they are put on everything you pick up or tick off, and are cleared the next day. Leave the page open: a banner (for example “3 new requests sent through”), a beep and a flashing tab tell you when something new arrives. The sound is on by default — browsers need one tap on the page first, and the button at the top mutes it.</p></div></details>
+      <details><summary>What do I do first?</summary><div><p>Type your <b>initials</b> in the box at the top left, under the menu (the Welfare nurse box or the Processing nurse box), once for the day — they are put on everything you pick up or tick off, and are cleared the next day. Leave the page open: a banner (for example “3 new requests sent through”), a beep and a flashing tab tell you when something new arrives. The sound is on by default — browsers need one tap on the page first, and the button at the top mutes it.</p></div></details>
       <details><summary>How do I pick up, share or finish a nurse request?</summary><div><p>On a request, <b>Pick up</b> puts your initials on it (press <b>Release</b> to hand it back to the pool). Use <b>+1</b> as each animal is done, or <b>All done</b>. The coloured chip shows time left against the "needed within" time.</p></div></details>
       <details><summary>How do I do a medication label or a treatment dose?</summary><div><p>Medication labels: copy the label text, then mark it done (tick several and enter your initials once). Treatments due: tick each dose as you give it. Overdue doses are listed first.</p></div></details>
       <details><summary>What are miscellaneous tasks?</summary><div><p>Tasks a vet asked for or transferred from a case — bloods, ear swab, FIV test, flu cat needing IVFT and so on. Press <b>Done</b> when finished.</p></div></details>
@@ -423,7 +419,7 @@
       <h3 class="faq-group">Behaviour</h3>
       <details><summary>How long do finished tasks stay on the page?</summary><div><p>A miscellaneous task you tick done stays on the page for 24 hours (so you can check it, and press <b>Put back</b> if you ticked it by mistake) and is then removed from the database. It is still counted: the ring and the week / month / season / year totals keep every task you completed, and only the date and which nurse (Welfare or Processing) are kept, never the animal.</p></div></details>
       <details><summary>The Behaviour team finished something I asked for — where is the plan?</summary><div><p>In the <b>Behaviour team plans</b> card under <b>Send a request</b>. When Behaviour ticks a task Done, the page rings (the red BEHAVIOUR PLAN banner and sound) and the plan they wrote shows there with who decided and when. It covers tasks given to Behaviour from the Send a request box on this page, and stays for 24 hours, so copy anything you need into the animal's notes. While a task is still open the same card says where it is up to. The Shelter board also shows the plan against the animal for 24 hours.</p></div></details>
-      <details><summary>How do I ask the vets or the Behaviour team for something?</summary><div><p>Use the <b>Send a request</b> box at the very top of the page (above the Welfare and Processing nurse columns). Pick <b>Vets</b> or <b>Behaviour</b>, then fill it in top to bottom: <b>What</b>, animal ID, space, pen or detail, <b>Needed within</b>, then your reason or note. Type your <b>initials</b> in the sidebar box (Other nurse if you are not the Welfare or Processing nurse); it remembers them for the day. For the vets, <i>Task for the vets</i> needs a note saying what you want; <i>Interpret results</i> and <i>Upload results to ShelterMate</i> can be sent without one. For Behaviour, a reason is required for a behaviour review and an incident review; tick <i>Send straight to the Behaviour TL</i> to skip Incoming.</p></div></details>
+      <details><summary>How do I ask the vets or the Behaviour team for something?</summary><div><p>Use the <b>Send a request</b> box at the very top of the page (above the Welfare and Processing nurse columns). Pick <b>Vets</b> or <b>Behaviour</b>, then fill it in top to bottom: <b>What</b>, animal ID, space, pen or detail, <b>Needed within</b>, then your reason or note. Type your <b>initials</b> in the small box next to the <b>Send</b> button (it is not remembered, so anyone can send under their own). If you leave it empty it uses the Welfare or Processing nurse initials from the top of the page. For the vets, <i>Task for the vets</i> needs a note saying what you want; <i>Interpret results</i> and <i>Upload results to ShelterMate</i> can be sent without one. For Behaviour, a reason is required for a behaviour review and an incident review; tick <i>Send straight to the Behaviour TL</i> to skip Incoming.</p></div></details>
       <h3 class="faq-group">Disease tracking</h3>
       <details><summary>What is disease tracking and why do nurses see it?</summary><div><p>Flagged animals with signs ticked (one or more groups: respiratory, GI, urinary, skin, musculoskeletal, neurological, eyes, ears, wounds/pain/swelling, neonatal, other) are counted per space against its cages. It lets the team spot a cluster early and act on cleaning, isolation and vaccination. You help most by telling shelter staff or the vet when you notice several animals with the same signs in one space, and by making sure the signs are ticked when an animal is flagged. Staff flag signs only; they do not diagnose.</p></div></details>
     </div>
@@ -439,7 +435,7 @@
   // Initials: each nurse column (Welfare / Processing) has its own box (the Send card remembers its own). They are
   // remembered for the rest of TODAY on this device (so every tick is stamped automatically) and cleared the next day.
   const INITIALS_KEY = 'ldh_nurse_initials_v1';
-  const INITIAL_BOXES = { welfare: 'initials-welfare', processing: 'initials-processing', other: 'initials-other' };
+  const INITIAL_BOXES = { welfare: 'initials-welfare', processing: 'initials-processing' };
   function cleanInitials(v) { return String(v || '').trim().toUpperCase().slice(0, 4); }
   function dayKey() { return new Date().toLocaleDateString('en-CA'); }
   function readSavedInitials() {
@@ -1664,13 +1660,13 @@
     const { sb: client } = await OpsCore.init({ page: 'nurses', gateRole: 'nurse' });
     sb = client;
     RequestEdit.init(sb, loadAll);   // Edit button on every request card
-    MyRequests.mount({ sb, initials: () => [document.getElementById('initials-other').value, document.getElementById('initials-welfare').value, document.getElementById('initials-processing').value] });
+    MyRequests.mount({ sb, initials: () => [...document.querySelectorAll('#send-request [data-f="sendini"]')].map(e => e.value).concat(document.getElementById('initials-welfare').value, document.getElementById('initials-processing').value) });
     // ONE request card for the whole page (not one per nurse column): a nurse asks the vets or the Behaviour team for something.
-    // It has no initials box of its own: it uses the Other nurse initials if filled in, else Welfare, else Processing.
+    // Initials typed next to the Send button win (the sender is not always the same nurse); otherwise it uses the Welfare nurse initials, or the Processing nurse initials if only those are filled in.
     BF = BehaviourFeedback.mount(document.getElementById('behaviour-plans'), { sb, role: 'nurses', onDone: showPlanBanner });
-    SendCard.mount(document.getElementById('send-request'), { sb, role: 'nurses', tabs: ['vets', 'behaviour'], vetsFrom: 'nurse',
-      getInitials: () => cleanInitials(document.getElementById('initials-other').value) || cleanInitials(document.getElementById('initials-welfare').value) || cleanInitials(document.getElementById('initials-processing').value),
-      initialsWhere: 'at the top left (Welfare, Processing or Other nurse initials)',
+    SendCard.mount(document.getElementById('send-request'), { sb, role: 'nurses', tabs: ['vets', 'behaviour'], vetsFrom: 'nurse', sendInitials: true,
+      getInitials: () => cleanInitials(document.getElementById('initials-welfare').value) || cleanInitials(document.getElementById('initials-processing').value),
+      initialsWhere: 'at the top left (Welfare nurse initials)',
       focusInitials: () => { const i = document.getElementById('initials-welfare'); i.scrollIntoView({ block: 'center' }); i.focus(); i.style.outline = '3px solid #d9534f'; setTimeout(() => { i.style.outline = ''; }, 3000); },
       onSent: () => loadAll() });
     document.getElementById('app-root').style.display = 'grid';
