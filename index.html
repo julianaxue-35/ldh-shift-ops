@@ -117,6 +117,9 @@
   .completion-donut svg { position: absolute; inset: 0; transform: rotate(-90deg); }
   .completion-donut .val { position: relative; font-size: 1.5rem; font-weight: 700; }
   .completion-donut .lbl { position: relative; font-size: 0.62rem; color: var(--muted); letter-spacing: 0.04em; }
+  .request-bar { width: 100%; margin-top: 6px; }
+  .request-bar .bar-track { height: 14px; margin-bottom: 6px; }
+  .request-bar .lbl { font-size: 0.62rem; color: var(--muted); letter-spacing: 0.04em; }
   .completion-side { font-size: 0.78rem; color: var(--muted); }
   .completion-side b { display: block; font-size: 1.1rem; color: var(--ink); }
 
@@ -535,10 +538,10 @@
         </div>
       </section>
       <section class="card completion-card" id="request-card">
-        <div class="completion-donut" id="request-donut"></div>
+        <div class="request-bar" id="request-donut"></div>
         <div class="completion-side">
           <b id="request-fraction">–</b>
-          shelter check requests completed today.
+          shelter check requests completed today (also counted in the tasks).
           <span id="request-older" style="display:block; margin-top:2px;"></span>
         </div>
       </section>
@@ -608,7 +611,7 @@
       <h3 class="faq-group">Following a case</h3>
       <details><summary>Where do I see how a case is going?</summary><div><p>In the <b>Cases</b> table. Each row shows the <b>Stage</b>: <i>flagged</i> (waiting for a vet), <i>picked up</i> (a vet has it), <i>waiting for medication</i> (vet check done, medication still to be made up) or <i>completed</i>. Finished cases stay in the Completed list for 24 hours. The <b>Time left</b> column counts down to the tier's target and turns amber, then red, when it is running late.</p></div></details>
       <details><summary>A case went back from "picked up" to "flagged" — why?</summary><div><p>Vets can <b>put a case back</b> if they are called away. It returns to its tier and any vet can pick it up. The time target keeps running from when it was first flagged.</p></div></details>
-      <details><summary>What are the numbers and rings at the top?</summary><div><p>The big ring is tasks completed today across all shifts, with a ring per shift. Only today's checks are counted. Older unfinished list entries are shown separately as "older still open" so they don't inflate today's total.</p></div></details>
+      <details><summary>What are the numbers and rings at the top?</summary><div><p>The big ring is tasks completed today across all shifts, with a bar per shift. Shelter check requests are counted in these totals and also shown on their own bar. Only today's checks are counted. Older unfinished list entries are shown separately as "older still open" so they don't inflate today's total.</p></div></details>
       <h3 class="faq-group">Disease tracking</h3>
       <details><summary>What is disease tracking, and what are we tracking?</summary><div><p>Every time you flag an animal and tick a sign group, that sign is counted (an animal with two groups ticked counts once under each). We track eleven <b>reported sign groups</b>: respiratory, GI, urinary, skin, musculoskeletal / lameness, neurological, eyes, ears, wounds / pain / swelling, neonatal (kitten or puppy) and other. The <b>Disease watch</b> card on this page and the full board on the Stats page show, for each space, how many animals were flagged in the last 30 days as a share of that space's cages.</p><p>These are <i>signs staff noticed</i>, not diagnoses. A vet diagnosis (for example Giardia) is deliberately not counted here.</p></div></details>
       <details><summary>Why do we track it?</summary><div><ul><li><b>Catch clusters early.</b> Several animals with the same sign in one space is the first clue to an outbreak, often before anyone has diagnosed anything.</li><li><b>Back decisions with numbers.</b> Moving animals, tightening cleaning or biosecurity, or isolating a room is easier to justify with a count.</li><li><b>Learn our own seasonal pattern.</b> A baseline is being collected for a full year because disease varies with the season. Once it is complete, each period is compared with the same time last year. Until then there is no "high" line.</li></ul></div></details>
@@ -1021,21 +1024,13 @@
   /* ---------- render ---------- */
   // Second ring: the checks shelter staff ask the vets for (flagged requests), done vs raised today.
   function renderRequestRing() {
-    const r = LDHLogic.requestRing(TASKS, Date.now());
-    const pct = r.total ? Math.round((r.done / r.total) * 100) : 0;
-    const rad = 46, stroke = 12, c = 2 * Math.PI * rad;
-    document.getElementById('request-donut').innerHTML = `
-      <svg viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r="${rad}" fill="var(--neutral-100)" stroke="var(--donut-track)" stroke-width="${stroke}"/>
-        <circle cx="60" cy="60" r="${rad}" fill="none" stroke="var(--violet, #7c5cbf)" stroke-width="${stroke}"
-          stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - pct / 100)).toFixed(1)}"/>
-      </svg>
-      <span class="val">${pct}%</span><span class="lbl">REQUESTS</span>`;
-    document.getElementById('request-fraction').textContent = `${r.done} of ${r.total}`;
-    document.getElementById('request-older').textContent = r.older ? `+ ${r.older} older still open` : '';
+    const rq = LDHLogic.requestRing(TASKS, Date.now()), rpct = rq.total ? Math.round((rq.done / rq.total) * 100) : 0;
+    document.getElementById('request-donut').innerHTML = `<div class="bar-track"><div class="bar-fill" style="width:${rpct}%; background:var(--violet, #7c5cbf);"></div></div><span class="lbl">REQUESTS &middot; ${rpct}%</span>`;
+    document.getElementById('request-fraction').textContent = `${rq.done} of ${rq.total}`;
+    document.getElementById('request-older').textContent = rq.older ? `+ ${rq.older} older still open` : '';
   }
   function renderCompletion() {
-    const today = LDHLogic.todayTasks(LDHLogic.listChecks(TASKS), Date.now());   // list checks only: staff requests have their own ring
+    const today = LDHLogic.todayTasks(TASKS, Date.now());   
     const total = today.length || 1;
     const done = today.filter(t => t.done).length;
     const pct = Math.round((done / total) * 100);
@@ -1060,7 +1055,7 @@
   function renderShiftProgress() {
     const container = document.getElementById('shift-progress-row');
     container.innerHTML = '';
-    const today = LDHLogic.todayTasks(LDHLogic.listChecks(TASKS), Date.now());
+    const today = LDHLogic.todayTasks(TASKS, Date.now());
     for (const shift of ['processing', 'sick_injured', 'surgery']) {
       const items = today.filter(t => t.shift === shift);
       const total = items.length;

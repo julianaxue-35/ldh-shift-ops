@@ -136,6 +136,9 @@
   .completion-donut svg { position: absolute; inset: 0; transform: rotate(-90deg); }
   .completion-donut .val { position: relative; font-size: 1.5rem; font-weight: 700; }
   .completion-donut .lbl { position: relative; font-size: 0.62rem; color: var(--muted); letter-spacing: 0.04em; }
+  .request-bar { width: 100%; margin-top: 6px; }
+  .request-bar .bar-track { height: 14px; margin-bottom: 6px; }
+  .request-bar .lbl { font-size: 0.62rem; color: var(--muted); letter-spacing: 0.04em; }
   .completion-side { font-size: 0.78rem; color: var(--muted); }
   .completion-side b { display: block; font-size: 1.1rem; color: var(--ink); }
   .shift-card .totals { font-size: 1.6rem; font-weight: 700; margin: 4px 0 10px; }
@@ -286,10 +289,10 @@
         </div>
       </section>
       <section class="card completion-card" id="request-card">
-        <div class="completion-donut" id="request-donut"></div>
+        <div class="request-bar" id="request-donut"></div>
         <div class="completion-side">
           <b id="request-fraction">&ndash;</b>
-          shelter check requests completed today.
+          shelter check requests completed today (also counted in the tasks).
           <span id="request-older" style="display:block; margin-top:2px;"></span>
         </div>
       </section>
@@ -808,7 +811,7 @@
      the shelter-staff page; 2026-09-26: she wants this here too) ---------- */
   function renderCompletion() {
     document.getElementById('kpi-date').textContent = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
-    const today = LDHLogic.todayTasks(LDHLogic.listChecks(TASKS), Date.now());
+    const today = LDHLogic.todayTasks(TASKS, Date.now());
     const total = today.length || 1;
     const done = today.filter(t => t.done).length;
     const pct = Math.round((done / total) * 100);
@@ -823,22 +826,16 @@
       <span class="val">${pct}%</span><span class="lbl">TODAY</span>
     `;
     document.getElementById('completion-fraction').textContent = `${done} of ${total}`;
-    // shelter check requests (the same ring as on the staff page)
+    // shelter check requests, as a bar (already included in the totals above)
     const rq = LDHLogic.requestRing(TASKS, Date.now()), rpct = rq.total ? Math.round((rq.done / rq.total) * 100) : 0;
-    document.getElementById('request-donut').innerHTML = `
-      <svg viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r="${r}" fill="var(--neutral-100)" stroke="var(--donut-track)" stroke-width="${stroke}"/>
-        <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--violet, #7c5cbf)" stroke-width="${stroke}"
-          stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - rpct / 100)).toFixed(1)}"/>
-      </svg>
-      <span class="val">${rpct}%</span><span class="lbl">REQUESTS</span>`;
+    document.getElementById('request-donut').innerHTML = `<div class="bar-track"><div class="bar-fill" style="width:${rpct}%; background:var(--violet, #7c5cbf);"></div></div><span class="lbl">REQUESTS &middot; ${rpct}%</span>`;
     document.getElementById('request-fraction').textContent = `${rq.done} of ${rq.total}`;
     document.getElementById('request-older').textContent = rq.older ? `+ ${rq.older} older still open` : '';
   }
   function renderShiftProgress() {
     const container = document.getElementById('shift-progress-row');
     container.innerHTML = '';
-    const today = LDHLogic.todayTasks(LDHLogic.listChecks(TASKS), Date.now());
+    const today = LDHLogic.todayTasks(TASKS, Date.now());
     for (const shift of ['processing', 'sick_injured', 'surgery']) {
       const items = today.filter(t => t.shift === shift);
       const total = items.length;
