@@ -21,6 +21,7 @@ const ago = ms => new Date(Date.now() - ms).toISOString();
     // validation
     await n.page.click('[data-send="vets"]');
     t.ok(/animal ID/i.test(await n.page.textContent(P + '[data-msg]')), 'it asks for the animal ID');
+    await n.page.fill('#initials-other', 'zq'); await n.page.dispatchEvent('#initials-other', 'change');   // a nurse who is on neither column: her initials win
     await n.page.fill(F('animal'), 'ASK-1');
     await n.page.selectOption(F('kind'), 'other');   // the default is "interpret results"; "Other" is the one that needs the task written
     await n.page.click('[data-send="vets"]');
@@ -33,7 +34,7 @@ const ago = ms => new Date(Date.now() - ms).toISOString();
     const row = (await n.db()).tasks[0];
     t.ok(row.title === 'ASK-1' && row.location === 'Cat Room 2 / 5' && row.shift === 'sick_injured' && row.type === 'shelter', 'it lands on the vet board as a shelter request in the right space and pen: ' + row.location);
     t.ok(row.urgency === 'red_flag', '"within 2 hours" goes to the Emergency column');
-    t.ok(/Task for vets from nurse/.test(row.problem) && /please look at the left eye/.test(row.problem) && /sent by AB/.test(row.problem), 'with what the nurse wrote and her initials: ' + row.problem);
+    t.ok(/Task for vets from nurse/.test(row.problem) && /please look at the left eye/.test(row.problem) && /sent by ZQ/.test(row.problem) && !/sent by AB/.test(row.problem), 'with what the nurse wrote and the Other nurse initials: ' + row.problem);
     t.ok(!/Vet to/.test(row.problem), 'no "Vet to: other" clutter when it is a plain ask');
     t.ok(/Sent to the vets/.test(await n.page.textContent(P + '[data-msg]')), 'it confirms it was sent');
     t.ok(n.errors.length === 0, 'no page errors: ' + n.errors.join('; '));
