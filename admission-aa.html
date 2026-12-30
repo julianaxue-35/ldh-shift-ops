@@ -20,8 +20,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LDH Shift Ops — Admission AA</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="lib/ldh-logic.js?v=20261202a"></script>
+<script src="lib/ldh-logic.js?v=20261230a"></script>
 <script src="lib/ops-core.js?v=20261128a"></script>
+<script src="lib/send-card.js?v=20261230a"></script>
+<script src="lib/request-edit.js?v=20261230a"></script>
+<script src="lib/scheduled.js?v=20261230a"></script>
 <style>
   :root {
     --bg: #F4F6FB;
@@ -228,6 +231,8 @@
     <div id="aa-on-duty" style="margin:14px 0 0; font-size:0.9rem;"></div>
     <div id="aa-priority-banner" role="alert" style="display:none; margin:14px 0 0; padding:12px 16px; border-radius:12px; background:#fff; border:2px solid #c0392b; color:#c0392b; font-weight:800;"></div>
     <div id="aa-overdue-banner" role="alert" style="display:none; margin:14px 0 0; padding:12px 16px; border-radius:12px; background:#c0392b; color:#fff; font-weight:700;"></div>
+    <section class="card" id="send-request" style="margin-top:14px;"></section>
+    <section class="card" id="scheduled-card" style="margin-top:14px;"><div id="scheduled-list"></div></section>
     <h2 style="margin:18px 0 10px;">To enter in ShelterMate</h2><div id="aa-list"></div>
     <section class="card" id="aa-completed" style="margin-top:18px;"></section>
     <section class="card" id="aa-stats" style="margin-top:18px;">
@@ -251,6 +256,8 @@
       <details><summary>I ticked something by mistake.</summary><div><p>Open <b>Completed</b> below the list and press <b>Put back</b> (for a multi-animal card, put back just that animal). You have 7 days; type the animal ID in the box to find it.</p></div></details>
       <details><summary>How long are completed items kept?</summary><div><p>Completed cards are kept for <b>7 days</b> (with the vet&rsquo;s note, so a note that was not entered can be put back) and then removed for good. Use the box above the list to find an animal ID. <b>Empty list</b> removes them all straight away.</p></div></details>
       <details><summary>What if the animal ID in the note is wrong or missing?</summary><div><p>The vet&rsquo;s tool will not send a note without an ID. If the ID was corrected after sending, the vet sends it again under the new ID and that makes a new card; the old one stays here until you remove it, so ask the vet which one to use.</p></div></details>
+      <h3 class="faq-group">Asking the nurses</h3>
+      <details><summary>Can I ask for a test to be done on a later date?</summary><div><p>Yes. In <b>Send a request</b>, fill in <b>Scheduled date</b>. It waits under <b>Scheduled for later</b>, where you can edit or delete it, and reaches the Nurses page the day before. Leave the date blank to send it now.</p></div></details>
       <h3 class="faq-group">Numbers and who is on</h3>
       <details><summary>What are the rings and totals at the bottom?</summary><div><p><b>What the Admission AA has done</b> counts cards you have completed, and the average per working day this week, month, season and year. The ring fills as today gets close to a usual working day. It is only a look back; nothing here affects your list.</p></div></details>
       <details><summary>Why does it say who is on duty?</summary><div><p>The nurses set who is on shift on the Nurses page, and it shows here so everyone knows who to ask.</p></div></details>
@@ -556,7 +563,12 @@
   const AA_PAYLOAD_KEYS = ['result', 'chip_number', 'implanter', 'uv_result', 'vaccine', 'date', 'note', 'lines', 'text', 'location', 'priority', 'due_mins'];
   const AA_LIST_COLS = ['id', 'kind', 'animal_ids', 'sent_by', 'sent_at', 'source_key', 'updated_at', 'completed_at', 'done_ids', 'completed_by']
     .concat(AA_PAYLOAD_KEYS.map(k => 'p_' + k + ':payload->' + k)).join(',');
+  async function loadScheduled() {
+    const r = await sb.from('noga_requests').select('*').eq('done', false).order('created_at', { ascending: true });
+    if (!r.error) Scheduled.render(document.getElementById('scheduled-list'), sb, r.data || [], loadScheduled);
+  }
   async function loadAll() {
+    loadScheduled();
     // who is on today (initials from the Nurses page); if that table is not there yet the strip just says "not set yet"
     sb.from('nurse_on_duty').select('*').eq('day', new Date().toLocaleDateString('en-CA')).then(r => { ON_DUTY = (r && !r.error && r.data) || []; render(); }, () => {});
     // 2026-11-07 egress: the list NEVER downloads the Excel/Word attachments (xlsx_b64/docx_b64, up to ~1 MB each, ~2 MB for the whole table
@@ -607,9 +619,12 @@
     const { sb: client } = await OpsCore.init({ page: 'aa', gateRole: 'aa' });
     sb = client;
     document.getElementById('app-root').style.display = 'grid';
+    RequestEdit.init(sb, loadScheduled);
+    SendCard.mount(document.getElementById('send-request'), { sb, role: 'aa', tabs: ['nurses'], getInitials: myInitials, initialsWhere: 'at the top of the page',
+      focusInitials: () => document.getElementById('aa-my-initials').focus(), onSent: loadScheduled });
     await loadAaCounts();
     await loadAll();
-    OpsCore.subscribe(['aa_items', 'nurse_on_duty'], loadAll);
+    OpsCore.subscribe(['aa_items', 'nurse_on_duty', 'noga_requests'], loadAll);
     document.getElementById('signout-link').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
   })();
 </script>
