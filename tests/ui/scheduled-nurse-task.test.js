@@ -59,8 +59,8 @@ const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.
     const p = c.page;
     t.ok(/WELTODAY/.test(await p.innerText('#noga-list')), 'a welfare task due today is in the Welfare list');
     t.ok(/PROTODAY/.test(await p.innerText('#proc-misc-list')), 'a microchip task due today is in the Processing list');
-    t.ok(/3 scheduled/.test(await p.innerText('#sched-cal summary')), 'the calendar counts the dated tasks');
-    await p.click('#sched-cal summary');
+    t.ok(/3 scheduled/.test(await p.innerText('#sched-cal h2')), 'the calendar counts the dated tasks');
+    t.ok(await p.locator('#sched-cal [data-sd-grid]').isVisible(), 'the calendar is open without a tap');
     await p.click('#sched-cal [data-sd-day="' + day(0) + '"]');
     const today = await p.innerText('#sched-cal [data-sd-list]');
     t.ok(/WELTODAY/.test(today) && /PROTODAY/.test(today) && /in the list now/.test(today), 'picking a day lists its tasks');
