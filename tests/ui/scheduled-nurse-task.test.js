@@ -49,5 +49,25 @@ const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.
     t.ok(/Due /.test(await n.page.innerText('.noga-item:has-text("SOON-1")')), 'the card says when it is due');
     t.ok(n.errors.length === 0, 'no page errors: ' + n.errors.join('; '));
   } finally { await n.browser.close(); }
+  const c = await open({ noga_requests: [
+    { animal_id: 'UVLATER', location: 'Pound 1', task: 'uv', due_date: day(3), done: false },
+    { animal_id: 'WELTODAY', location: 'Pound 1', task: 'blood', due_date: day(0), done: false },
+    { animal_id: 'PROTODAY', location: 'Pound 1', task: 'microchip', due_date: day(0), done: false }] }, 'nurses.html');
+  try {
+    const p = c.page;
+    t.ok(/WELTODAY/.test(await p.innerText('#noga-list')), 'a welfare task due today is in the Welfare list');
+    t.ok(/PROTODAY/.test(await p.innerText('#proc-misc-list')), 'a microchip task due today is in the Processing list');
+    t.ok(/3 scheduled/.test(await p.innerText('#sched-cal summary')), 'the calendar counts the dated tasks');
+    await p.click('#sched-cal summary');
+    await p.click('#sched-cal [data-sd-day="' + day(0) + '"]');
+    const today = await p.innerText('#sched-cal [data-sd-list]');
+    t.ok(/WELTODAY/.test(today) && /PROTODAY/.test(today) && /in the list now/.test(today), 'picking a day lists its tasks');
+    if (day(3).slice(0, 7) !== day(0).slice(0, 7)) await p.click('#sched-cal [data-sd-nav="1"]');
+    await p.click('#sched-cal [data-sd-day="' + day(3) + '"]');
+    t.ok(/UVLATER[\s\S]*Processing nurse[\s\S]*goes into the list/.test(await p.innerText('#sched-cal [data-sd-list]')), 'a later task says which nurse and when');
+    await p.click('#sched-cal [data-sd-del]'); await p.waitForTimeout(400);
+    t.ok((await c.db()).noga_requests.length === 2, 'it can be deleted from the calendar');
+    t.ok(c.errors.length === 0, 'no page errors: ' + c.errors.join('; '));
+  } finally { await c.browser.close(); }
   t.done();
 })();

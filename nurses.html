@@ -29,6 +29,7 @@
 <script src="lib/behaviour-feedback.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="lib/report7.js"></script>
+<script src="lib/scheduled.js?v=20261230b"></script>
 <style>
   :root {
     --bg: #F4F6FB;
@@ -244,6 +245,24 @@
   @media (max-width: 800px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
   }
+  #sched-cal summary { cursor: pointer; font-weight: 700; }
+  .sd-count { font-weight: 400; font-size: 0.8rem; color: var(--muted); margin-left: 8px; }
+  .sd-sub { font-size: 0.78rem; color: var(--muted); }
+  .sd-wrap { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: start; font-size: 0.82rem; }
+  .sd-nav { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; } .sd-nav b { min-width: 120px; text-align: center; }
+  .sd-nav button { padding: 2px 10px; }
+  .sd-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .sd-dow { font-size: 0.62rem; font-weight: 700; color: var(--muted); text-transform: uppercase; text-align: center; }
+  .sd-grid .sd-day { display: block; width: 100%; min-height: 52px; border: 1px solid var(--border); border-radius: 9px; padding: 3px 4px; margin: 0; background: #fff; color: inherit; text-align: left; font: inherit; overflow: hidden; }
+  .sd-grid .sd-day.out { background: #f7f8fb; color: #b0b5c8; } .sd-grid .sd-day.today { border: 2px solid var(--blue); } .sd-grid .sd-day.sel { background: #eef1ff; }
+  .sd-day .n { display: block; font-size: 0.68rem; font-weight: 700; }
+  .sd-chip { display: inline-block; font-size: 0.62rem; font-weight: 700; border-radius: 6px; padding: 1px 5px; margin-top: 2px; white-space: nowrap; }
+  .sd-day .sd-chip { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .sd-chip.welfare { background: rgba(140,98,255,0.18); color: #5b3bb5; } .sd-chip.processing { background: rgba(74,108,247,0.14); color: #2d3fae; }
+  .sd-chip.late { background: rgba(208,59,59,0.14); color: var(--critical); } .sd-chip.more { background: #eceef5; color: var(--muted); }
+  .sd-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--border); margin-top: 6px; }
+  .sd-btns { display: flex; gap: 6px; align-items: flex-start; }
+  @media (max-width: 820px) { .sd-wrap { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -275,6 +294,19 @@
     <div class="page-head"><div><h1>Nurses</h1><p>Welfare nurse on the left, Processing nurse on the right.</p></div><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><span data-ini-slot style="display:contents;"></span><button type="button" class="faq-btn" id="faq-btn" aria-expanded="false" aria-controls="faq-panel">❓ FAQ</button><button type="button" id="sound-chip" class="sound-off">🔕 Tap here to turn on the alert sound</button></div></div>
 
     <section class="card" id="send-request"></section>
+    <section class="card" id="sched-cal">
+      <details>
+        <summary>Scheduled tasks calendar <span class="sd-count" data-sd-count></span></summary>
+        <p class="sd-sub">Each task goes into the Welfare or Processing nurse list the day before it is due.</p>
+        <div class="sd-wrap">
+          <div>
+            <div class="sd-nav"><button type="button" class="secondary" data-sd-nav="-1" aria-label="Previous month">‹</button><b data-sd-month></b><button type="button" class="secondary" data-sd-nav="1" aria-label="Next month">›</button></div>
+            <div class="sd-grid" data-sd-grid></div>
+          </div>
+          <div data-sd-list></div>
+        </div>
+      </details>
+    </section>
     <section class="card" id="behaviour-plans" style="display:none;"></section>
 
     <div class="nurse-cols">
@@ -1636,6 +1668,9 @@
     playAlertTone();
     flashTitle();
   }
+  // A tab left open overnight must still pick up the tasks that become due: reload when the date changes.
+  let loadedDay = '';
+  setInterval(() => { if (loadedDay && LDHLogic.localISO(new Date()) !== loadedDay) loadAll(); }, 60000);
   async function loadAll() {
     const [tasksRes, nrRes, ntRes, ndRes, ngRes, memosRes] = await Promise.all([
       LDHLogic.loadRecentTasks(sb),
@@ -1646,7 +1681,9 @@
       LDHLogic.recentMemos(sb),
     ]);
     TASKS = tasksRes.data || []; NURSE_REQUESTS = nrRes.data || []; NURSE_TREATMENTS = ntRes.data || [];
-    NURSE_DOSES = ndRes.data || []; NOGA_REQUESTS = (ngRes.data || []).filter(r => !LDHLogic.isScheduledLater(r)); MEMOS = memosRes.data || [];
+    NURSE_DOSES = ndRes.data || []; NOGA_REQUESTS = (ngRes.data || []).filter(r => !LDHLogic.isScheduledLater(r));
+    Scheduled.calendar(document.getElementById('sched-cal'), sb, ngRes.data || [], PROCESSING_MISC_KINDS, loadAll);
+    loadedDay = LDHLogic.localISO(new Date()); MEMOS = memosRes.data || [];
     MemoExtras.load(sb).then(d => memoExtras().setDate(d));
     await loadNurseCounts();
     vaccPull();
