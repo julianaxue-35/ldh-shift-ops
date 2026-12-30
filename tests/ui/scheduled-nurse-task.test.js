@@ -1,4 +1,4 @@
-// A nurse task with a scheduled date: sent from the Admission AA or Vets page, waits, and reaches the nurses the day before.
+// A nurse task with a scheduled date: sent from the Admission AA or Vets page, waits, and reaches the nurses on the day.
 // Fictional animals only.
 const { open } = require('./harness');
 const t = require('./check')('scheduled-nurse-task');
@@ -27,11 +27,11 @@ const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.
       t.ok(rows.map(r => r.animal_id).join() === 'NOW-1,SOON-1,LATER-1', L + 'a past date is refused: ' + rows.map(r => r.animal_id));
       t.ok(!('due_date' in rows[0]) && rows[2].due_date === day(5) && rows[2].added_by === 'JX', L + 'the date is saved only when given');
       const waiting = await p.innerText('#scheduled-list');
-      t.ok(/LATER-1/.test(waiting) && !/SOON-1|NOW-1/.test(waiting), L + 'only the one not yet with the nurses is listed as scheduled');
+      t.ok(/LATER-1/.test(waiting) && /SOON-1/.test(waiting) && !/NOW-1/.test(waiting), L + 'those not yet with the nurses are listed as scheduled');
       if (page === 'vets.html') t.ok(!/LATER-1/.test(await p.innerText('#misc-list')), L + 'and it is not in the list of tasks already with the nurses');
       await p.click('#scheduled-list [data-redit="noga_requests"]');
       await p.fill('#rq-f-due_date', day(9)); await p.click('#rq-save'); await p.waitForTimeout(400);
-      t.ok((await s.db()).noga_requests[2].due_date === day(9), L + 'the date can be edited');
+      t.ok((await s.db()).noga_requests[1].due_date === day(9), L + 'the date can be edited');
       await p.click('#scheduled-list [data-sched-del]'); await p.waitForTimeout(400);
       t.ok((await s.db()).noga_requests.length === 2, L + 'and the task can be deleted');
       t.ok(s.errors.length === 0, L + 'no page errors: ' + s.errors.join('; '));
@@ -44,9 +44,11 @@ const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.
     { animal_id: 'MED-1', location: 'Pound 1', task: 'dispense', note: 'x', due_date: day(3) }] }, 'nurses.html');
   try {
     const body = await n.page.innerText('main');
-    t.ok(/NOW-1/.test(body) && /SOON-1/.test(body), 'nurses see unscheduled tasks and those due tomorrow');
-    t.ok(!/LATER-1|MED-1/.test(body), 'but nothing due later than tomorrow');
-    t.ok(/Due /.test(await n.page.innerText('.noga-item:has-text("SOON-1")')), 'the card says when it is due');
+    t.ok(/NOW-1/.test(body), 'nurses see unscheduled tasks');
+    const lists = await n.page.innerText('.nurse-cols');
+    t.ok(!/SOON-1|LATER-1|MED-1/.test(lists), 'but nothing dated after today is in the lists');
+    const tm = await n.page.innerText('[data-sd-tomorrow]');
+    t.ok(/SOON-1/.test(tm) && !/NOW-1|LATER-1|MED-1/.test(tm), 'the Tomorrow row shows only tomorrow: ' + tm);
     t.ok(n.errors.length === 0, 'no page errors: ' + n.errors.join('; '));
   } finally { await n.browser.close(); }
   const c = await open({ noga_requests: [
