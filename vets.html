@@ -20,13 +20,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LDH Shift Ops — Vets</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="lib/ldh-logic.js?v=20261202a"></script>
+<script src="lib/ldh-logic.js?v=20261230a"></script>
 <script src="lib/court-hold.js?v=20261203a"></script>
 <script src="lib/animal-history-view.js?v=20261101b"></script>
 <script src="lib/ops-core.js?v=20261128a"></script>
-<script src="lib/send-card.js?v=20261212a"></script>
-<script src="lib/request-edit.js?v=20261208a"></script>
-<script src="lib/my-requests.js?v=20261208a"></script>
+<script src="lib/scheduled.js?v=20261230a"></script>
+<script src="lib/send-card.js?v=20261230a"></script>
+<script src="lib/request-edit.js?v=20261230a"></script>
+<script src="lib/my-requests.js?v=20261230a"></script>
 <script src="lib/memo-extras.js?v=20261204a"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="lib/minutes-docx.js"></script>
@@ -369,6 +370,7 @@
       <h2>Nurse tasks requested</h2>
       <p class="subtle">Tasks you asked the nurses for show here. They appear on the Nurses page under the Welfare nurse's Miscellaneous tasks; microchip and UV checks go to the Processing nurse. Ask for a new one from <b>Send a request</b> above.</p>
       <div id="misc-list"></div>
+      <div id="scheduled-list"></div>
     </section>
 
     </div>
@@ -1308,7 +1310,8 @@
   /* ---------- miscellaneous nurse tasks (Welfare nurse) ---------- */
   function renderMisc() {
     const now = Date.now();
-    const visible = NOGA_REQUESTS.filter(r => !r.done || now - new Date(r.done_at || r.created_at).getTime() <= 24 * 60 * 60 * 1000);
+    Scheduled.render(document.getElementById('scheduled-list'), sb, NOGA_REQUESTS, loadAll);
+    const visible = NOGA_REQUESTS.filter(r => !LDHLogic.isScheduledLater(r) && (!r.done || now - new Date(r.done_at || r.created_at).getTime() <= 24 * 60 * 60 * 1000));
     document.getElementById('misc-list').innerHTML = visible.map(r => `
       <div class="attn-item">
         <div><div class="aname">${esc(r.animal_id)} — ${esc(locationText(r))}</div>

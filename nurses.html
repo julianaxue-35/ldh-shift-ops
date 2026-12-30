@@ -20,11 +20,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LDH Shift Ops — Nurses</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="lib/ldh-logic.js?v=20261202a"></script>
+<script src="lib/ldh-logic.js?v=20261230a"></script>
 <script src="lib/ops-core.js?v=20261128a"></script>
-<script src="lib/send-card.js?v=20261212a"></script>
-<script src="lib/request-edit.js?v=20261208a"></script>
-<script src="lib/my-requests.js?v=20261208a"></script>
+<script src="lib/send-card.js?v=20261230a"></script>
+<script src="lib/request-edit.js?v=20261230a"></script>
+<script src="lib/my-requests.js?v=20261230a"></script>
 <script src="lib/memo-extras.js?v=20261204a"></script>
 <script src="lib/behaviour-feedback.js"></script>
 <script src="vendor/jszip.min.js"></script>
@@ -898,7 +898,7 @@
     return `
       <div class="attn-item noga-item nt-card ${cat[1]}${r.done ? ' done' : ''}">
         <div class="nt-main">${r.done ? '' : rowPickBox('misc', r, isProcessingMisc(r) ? 'processing' : 'welfare', r.task === 'uv')}<div class="nt-body">
-          <div class="nt-head"><span class="nt-id aname">${esc(r.animal_id)}</span>${penBadges(locationText(r))}${catBadge(cat)}${doneBadge}<span class="nt-time">assigned ${esc(assignedAt(r.created_at))}</span></div>
+          <div class="nt-head"><span class="nt-id aname">${esc(r.animal_id)}</span>${penBadges(locationText(r))}${catBadge(cat)}${doneBadge}${r.due_date && !r.done ? `<span class="nt-time"><b>Due ${esc(LDHLogic.dueLabel(r.due_date))}</b></span>` : ''}<span class="nt-time">assigned ${esc(assignedAt(r.created_at))}</span></div>
           <div class="nt-sub ameta">${esc(taskLabel)}${r.added_by && r.added_by !== 'Vet team' ? ' \u00B7 requested by ' + esc(r.added_by) : ''}${r.source_task_id ? ' \u00B7 transferred from a vet case' : ''}${r.result_note ? ' \u00B7 result: ' + esc(r.result_note) : ''}</div>
           ${block}</div></div>
         <div class="nt-actions">${actions}${r.done || ['med_label', 'med_chart'].includes(r.task) ? '' : RequestEdit.btn('noga_requests', r.id)}</div>
@@ -1646,7 +1646,7 @@
       LDHLogic.recentMemos(sb),
     ]);
     TASKS = tasksRes.data || []; NURSE_REQUESTS = nrRes.data || []; NURSE_TREATMENTS = ntRes.data || [];
-    NURSE_DOSES = ndRes.data || []; NOGA_REQUESTS = ngRes.data || []; MEMOS = memosRes.data || [];
+    NURSE_DOSES = ndRes.data || []; NOGA_REQUESTS = (ngRes.data || []).filter(r => !LDHLogic.isScheduledLater(r)); MEMOS = memosRes.data || [];
     MemoExtras.load(sb).then(d => memoExtras().setDate(d));
     await loadNurseCounts();
     vaccPull();
@@ -1671,6 +1671,8 @@
       onSent: () => loadAll() });
     document.getElementById('app-root').style.display = 'grid';
     await loadAll();
+    let shownDay = LDHLogic.localISO(new Date());   // a page left open overnight picks up the tasks that become due
+    setInterval(() => { const d = LDHLogic.localISO(new Date()); if (d !== shownDay) { shownDay = d; loadAll(); } }, 5 * 60000);
     OpsCore.subscribe(['tasks', 'nurse_requests', 'nurse_treatments', 'nurse_treatment_doses', 'noga_requests', 'memos', 'clinic_meeting', 'vacc_list', 'behaviour_tasks'], loadAll);
     document.getElementById('signout-link').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
   })();
